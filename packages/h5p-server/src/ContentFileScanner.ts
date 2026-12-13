@@ -60,7 +60,7 @@ export class ContentFileScanner extends ContentScanner {
     /**
      * Used to differentiate between local files and URLs.
      */
-    private static urlRegExp: RegExp = /^https?:\/\//;
+    private static urlRegExp: RegExp = /^https?:\/\//i;
 
     /**
      * Loads the specified content from the ContentManager and scans its
