@@ -36,15 +36,11 @@ export function validateFilename(
     invalidCharactersRegExp?: RegExp
 ): void {
     if (/\.\.\//.test(filename)) {
-        log.error(
-            `Relative paths in filenames are not allowed: ${filename} is illegal`
-        );
+        log.error('Relative paths in filenames are not allowed');
         throw new H5pError('illegal-filename', { filename }, 400);
     }
     if (filename.startsWith('/')) {
-        log.error(
-            `Absolute paths in filenames are not allowed: ${filename} is illegal`
-        );
+        log.error('Absolute paths in filenames are not allowed');
         throw new H5pError('illegal-filename', { filename }, 400);
     }
 
@@ -54,7 +50,7 @@ export function validateFilename(
     // &$@=;:+ ,?\\{^}%`]'">[~<#
 
     if ((invalidCharactersRegExp ?? /[^A-Za-z0-9\-._!()@/]/g).test(filename)) {
-        log.error(`Found illegal character in filename: ${filename}`);
+        log.error('Found illegal character in filename');
         throw new H5pError('illegal-filename', { filename }, 400);
     }
 }
