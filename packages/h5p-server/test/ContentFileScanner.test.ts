@@ -97,6 +97,35 @@ describe('ContentFileScanner', () => {
         ]);
     });
 
+    it('omits HTTP media URLs regardless of scheme case and preserves local files', async () => {
+        const manager = new LibraryManager(
+            new FileLibraryStorage('test/data/libraries')
+        );
+        vi.spyOn(manager, 'getSemantics').mockResolvedValue([
+            { name: 'audio', type: 'audio' }
+        ]);
+        const scanner = new ContentFileScanner(manager);
+        const params = {
+            audio: [
+                { path: 'http://example.test/a.mp3' },
+                { path: 'HtTp://example.test/b.mp3' },
+                { path: 'HTTPS://example.test/c.mp3' },
+                { path: 'audio/HTTP-recording.mp3#tmp' }
+            ]
+        };
+        const before = structuredClone(params);
+        const refs = await scanner.scanForFiles(params, {
+            machineName: 'Example.Media',
+            majorVersion: 1,
+            minorVersion: 0
+        });
+
+        expect(
+            refs.map(({ filePath, temporary }) => [filePath, temporary])
+        ).toEqual([['audio/HTTP-recording.mp3', true]]);
+        expect(params).toEqual(before);
+    });
+
     it('finds the image in H5P.Blanks example', async () => {
         await withDir(
             async ({ path: tmpDirPath }) => {
