@@ -1,6 +1,36 @@
-import { sanitizeFilename } from '../src/S3Utils';
+import { Logger } from '@lumieducation/h5p-server';
+import { vi } from 'vitest';
+
+import { sanitizeFilename, validateFilename } from '../src/S3Utils';
 
 describe('S3Utils', () => {
+    describe('validateFilename', () => {
+        it('logs the rejection reason and preserves localization details', () => {
+            const filename = 'images/synthetic label.png';
+            const log = vi
+                .spyOn(Logger.prototype, 'error')
+                .mockImplementation(() => {});
+            try {
+                expect(() => validateFilename(filename)).toThrow(
+                    expect.objectContaining({
+                        errorId: 'illegal-filename',
+                        httpStatusCode: 400,
+                        replacements: { filename }
+                    })
+                );
+                expect(log).toHaveBeenCalledWith(
+                    'Found illegal character in filename'
+                );
+                expect(() =>
+                    validateFilename('images/example.png')
+                ).not.toThrow();
+                expect(log).toHaveBeenCalledTimes(1);
+            } finally {
+                log.mockRestore();
+            }
+        });
+    });
+
     describe('sanitizeFilename', () => {
         it('should leave valid filenames intact', () => {
             const sanitizedName1 = sanitizeFilename('images/file.jpg', 255);
