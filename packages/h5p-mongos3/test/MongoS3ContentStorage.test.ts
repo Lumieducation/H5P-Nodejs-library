@@ -11,7 +11,7 @@ import { createReadStream } from 'fs';
 import { readFile, stat } from 'fs/promises';
 import { buffer } from 'stream/consumers';
 
-import { IContentMetadata } from '@lumieducation/h5p-server';
+import { IContentMetadata, Logger } from '@lumieducation/h5p-server';
 
 import MongoS3ContentStorage from '../src/MongoS3ContentStorage';
 import User from './User';
@@ -388,18 +388,35 @@ describe('MongoS3ContentStorage', () => {
         const missingBucket = new MongoS3ContentStorage(s3, mongoCollection, {
             s3Bucket: `${bucketName}-missing`
         });
-        await expect(
-            missingBucket.addFile(
-                'example',
-                'sample.jpg',
-                createReadStream(stubImagePath),
-                stubUser
-            )
-        ).rejects.toMatchObject({
-            errorId: 'mongo-s3-content-storage:s3-upload-error',
-            httpStatusCode: 500,
-            debugMessage: 'S3 returned HTTP 404'
-        });
+        const debug = vi.spyOn(Logger.prototype, 'debug');
+        const error = vi.spyOn(Logger.prototype, 'error');
+        try {
+            await expect(
+                missingBucket.addFile(
+                    'example',
+                    'sample.jpg',
+                    createReadStream(stubImagePath),
+                    stubUser
+                )
+            ).rejects.toMatchObject({
+                errorId: 'mongo-s3-content-storage:s3-upload-error',
+                httpStatusCode: 500,
+                debugMessage: 'S3 returned HTTP 404',
+                replacements: { filename: 'sample.jpg' },
+                message:
+                    'mongo-s3-content-storage:s3-upload-error: S3 returned HTTP 404',
+                stack: expect.not.stringContaining('sample.jpg')
+            });
+            expect(error).toHaveBeenCalledWith(
+                'mongo-s3-content-storage:s3-upload-error: S3 returned HTTP 404'
+            );
+            expect(JSON.stringify(debug.mock.calls)).not.toContain(
+                'sample.jpg'
+            );
+        } finally {
+            debug.mockRestore();
+            error.mockRestore();
+        }
     });
 
     it('keeps a local content upload read failure free of upstream status', async () => {
@@ -413,6 +430,8 @@ describe('MongoS3ContentStorage', () => {
         ).rejects.toMatchObject({
             errorId: 'mongo-s3-content-storage:s3-upload-error',
             httpStatusCode: 500,
+            replacements: { filename: 'sample.jpg' },
+            message: 'mongo-s3-content-storage:s3-upload-error',
             debugMessage: undefined
         });
     });
