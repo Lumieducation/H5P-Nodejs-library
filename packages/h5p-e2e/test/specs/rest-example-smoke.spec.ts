@@ -61,6 +61,43 @@ test('shows a load error when the editor endpoint returns a null model', async (
     );
 });
 
+test('keeps reload guidance when a loaded script omits the editor constructor', async ({
+    page
+}) => {
+    await page.route('**/incomplete-editor.js', (route) =>
+        route.fulfill({
+            contentType: 'text/javascript',
+            body: `window.ns = window.H5PEditor = {};
+                   window.H5P.init = () => { document.body.dataset.initialized = 'yes'; };`
+        })
+    );
+    await page.goto('/');
+    const failure = await page.evaluate(async () => {
+        await customElements.whenDefined('h5p-editor');
+        const editor = document.createElement(
+            'h5p-editor'
+        ) as H5PEditorComponent;
+        document.body.append(editor);
+        const model = {
+            integration: { editor: {} },
+            scripts: ['/incomplete-editor.js'],
+            styles: []
+        } as Awaited<ReturnType<typeof editor.loadContentCallback>>;
+        editor.loadContentCallback = async () => model;
+        try {
+            await editor.attributeChangedCallback('content-id', null, '42');
+        } catch (error) {
+            return error.name;
+        }
+        return 'resolved';
+    });
+    expect(failure).toBe('TypeError');
+    await expect(page.locator('h5p-editor').getByRole('alert')).toHaveText(
+        'The H5P editor scripts could not be loaded. Reload the page to try again.'
+    );
+    await expect(page.locator('body')).not.toHaveAttribute('data-initialized');
+});
+
 scriptFailureTest(
     'shows reload guidance when an editor script cannot load',
     async ({ page }) => {

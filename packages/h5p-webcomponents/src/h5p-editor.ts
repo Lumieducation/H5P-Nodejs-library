@@ -401,6 +401,14 @@ export class H5PEditorComponent extends HTMLElement {
                 document.getElementsByTagName('head')[0],
                 true
             );
+            // A script can fire load without registering the editor. Check
+            // before creating a hidden editor or attaching global listeners.
+            if (typeof ns === 'undefined' || typeof ns?.Editor !== 'function') {
+                window.H5P.preventInit = false;
+                throw new TypeError(
+                    'H5P editor scripts did not register ns.Editor.'
+                );
+            }
         } catch (error) {
             scriptLoadAlert.textContent =
                 'The H5P editor scripts could not be loaded. Reload the page to try again.';
