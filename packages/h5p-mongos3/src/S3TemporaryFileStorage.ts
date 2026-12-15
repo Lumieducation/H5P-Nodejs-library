@@ -230,7 +230,7 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
         user: IUser,
         expirationTime: Date
     ): Promise<ITemporaryFile> {
-        log.debug(`Saving temporary file "${filename}."`);
+        log.debug('Saving temporary file.');
         validateFilename(filename);
 
         if (!filename) {
@@ -260,10 +260,13 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
         } catch (error) {
             const uploadError = new H5pError(
                 's3-temporary-storage:s3-upload-error',
-                { filename },
+                {},
                 500,
                 getS3UploadDebugMessage(error)
             );
+            // H5pError interpolates constructor replacements into its message.
+            // Keep the name available to translators, out of logs and stacks.
+            uploadError.replacements = { filename };
             log.error(uploadError.message);
             throw uploadError;
         }
