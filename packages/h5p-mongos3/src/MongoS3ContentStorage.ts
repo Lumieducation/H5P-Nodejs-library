@@ -189,9 +189,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
         stream: Stream,
         user: IUser
     ): Promise<void> {
-        log.debug(
-            `Uploading file "${filename}" for content with id ${contentId} to S3 storage.`
-        );
+        log.debug('Uploading content file to S3 storage.');
         validateFilename(filename);
 
         try {
@@ -211,10 +209,13 @@ export default class MongoS3ContentStorage implements IContentStorage {
         } catch (error) {
             const uploadError = new H5pError(
                 'mongo-s3-content-storage:s3-upload-error',
-                { filename },
+                {},
                 500,
                 getS3UploadDebugMessage(error)
             );
+            // H5pError interpolates constructor replacements into its message.
+            // Keep the name available to translators, out of logs and stacks.
+            uploadError.replacements = { filename };
             log.error(uploadError.message);
             throw uploadError;
         }
