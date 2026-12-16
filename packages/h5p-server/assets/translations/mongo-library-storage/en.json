@@ -1,0 +1,20 @@
+{
+    "add-file-error": "The file could not be added to the library.",
+    "deleting-files-error": "The library files could not be deleted.",
+    "error-adding-metadata": "The library metadata could not be saved.",
+    "error-deleting": "The library could not be deleted.",
+    "error-getting-addons": "The library add-ons could not be loaded.",
+    "error-getting-dependents": "The library dependencies could not be determined.",
+    "error-getting-file-data": "The library file could not be read.",
+    "error-getting-languages": "The available library languages could not be determined.",
+    "error-getting-libraries": "The list of libraries could not be loaded.",
+    "error-getting-library-metadata": "The library metadata could not be loaded.",
+    "error-getting-stats": "The library file properties could not be read.",
+    "error-listing-files": "The list of library files could not be loaded.",
+    "file-exists-error": "The system could not check whether the library file exists.",
+    "install-library-already-installed": "This library is already installed.",
+    "library-not-found": "The library could not be found.",
+    "multiple-libraries": "More than one copy of this library was found.",
+    "update-additional-metadata-error": "The additional library metadata could not be updated.",
+    "update-error": "The library could not be updated."
+}
