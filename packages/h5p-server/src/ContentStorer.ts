@@ -1,5 +1,5 @@
 import { createReadStream } from 'fs';
-import { access, readFile, rm } from 'fs/promises';
+import { readFile, rm, stat } from 'fs/promises';
 import path from 'path';
 import { Stream } from 'stream';
 import { getAllFiles } from './helpers/getAllFiles';
@@ -296,8 +296,9 @@ export default class ContentStorer {
             // If the file referenced in the parameters isn't included in the
             // package, we first check if the path is actually a URL and if not,
             // we delete the reference.
+            let isDirectory: boolean;
             try {
-                await access(filepath);
+                isDirectory = (await stat(filepath)).isDirectory();
             } catch {
                 if (
                     !this.isUrl(
@@ -308,6 +309,18 @@ export default class ContentStorer {
                     reference.context.params.path = '';
                 }
                 continue;
+            }
+
+            // A directory exists but cannot be staged as media. Reject it before
+            // passing it to a scanner or attempting a platform-dependent read.
+            if (isDirectory) {
+                throw new H5pError(
+                    'upload-validation-error',
+                    {},
+                    400,
+                    undefined,
+                    'invalid-file-reference'
+                );
             }
 
             // Check for malware
