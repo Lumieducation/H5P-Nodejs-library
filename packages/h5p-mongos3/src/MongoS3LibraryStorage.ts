@@ -20,7 +20,11 @@ import {
     Logger
 } from '@lumieducation/h5p-server';
 
-import { deleteObjects, validateFilename } from './S3Utils';
+import {
+    deleteObjects,
+    getS3UploadDebugMessage,
+    validateFilename
+} from './S3Utils';
 
 const log = new Logger('MongoS3LibraryStorage');
 
@@ -93,12 +97,7 @@ export default class MongoS3LibraryStorage implements ILibraryStorage {
     ): Promise<boolean> {
         validateFilename(filename, this.options?.invalidCharactersRegexp);
 
-        log.debug(
-            'Uploading file to S3 storage. Filename:',
-            filename,
-            'Bucket:',
-            this.options.s3Bucket
-        );
+        log.debug('Uploading library file to S3 storage.');
         try {
             await new Upload({
                 client: this.s3,
@@ -111,14 +110,19 @@ export default class MongoS3LibraryStorage implements ILibraryStorage {
                 }
             }).done();
         } catch (error) {
-            log.error(
-                `Error while uploading file "${filename}" to S3 storage: ${error.message}`
+            const uploadError = new H5pError(
+                'mongo-s3-library-storage:s3-upload-error',
+                {},
+                500,
+                getS3UploadDebugMessage(error)
             );
-            throw new H5pError(
-                `mongo-s3-library-storage:s3-upload-error`,
-                { ubername: LibraryName.toUberName(library), filename },
-                500
-            );
+            // Constructor replacements also appear in the message and stack.
+            uploadError.replacements = {
+                ubername: LibraryName.toUberName(library),
+                filename
+            };
+            log.error(uploadError.message);
+            throw uploadError;
         }
         return true;
     }

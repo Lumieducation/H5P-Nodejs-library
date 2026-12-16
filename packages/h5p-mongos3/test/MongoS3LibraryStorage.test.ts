@@ -8,7 +8,11 @@ import path from 'path';
 import { readFile, stat } from 'fs/promises';
 import { createReadStream } from 'fs';
 
-import { ILibraryMetadata, streamToString } from '@lumieducation/h5p-server';
+import {
+    ILibraryMetadata,
+    Logger,
+    streamToString
+} from '@lumieducation/h5p-server';
 import MongoS3LibraryStorage from '../src/MongoS3LibraryStorage';
 import initS3 from '../src/initS3';
 import { emptyAndDeleteBucket } from './s3-utils';
@@ -433,6 +437,55 @@ describe('MongoS3LibraryStorage', () => {
             'Lib5-1.0': 2
         });
     });
+
+    it.each(['missing bucket', 'local read error'])(
+        'keeps library upload details out of diagnostics on %s',
+        async (reason) => {
+            const missingBucket = reason === 'missing bucket';
+            if (missingBucket) {
+                await s3.deleteBucket({ Bucket: bucketName });
+            }
+            const filename = 'scripts/example.js';
+            const errorId = 'mongo-s3-library-storage:s3-upload-error';
+            const debugMessage = missingBucket
+                ? 'S3 returned HTTP 404'
+                : undefined;
+            const message = debugMessage
+                ? `${errorId}: ${debugMessage}`
+                : errorId;
+            const debug = vi
+                .spyOn(Logger.prototype, 'debug')
+                .mockImplementation(() => {});
+            const log = vi
+                .spyOn(Logger.prototype, 'error')
+                .mockImplementation(() => {});
+            try {
+                await expect(
+                    storage.addFile(
+                        example1Name,
+                        filename,
+                        createReadStream(
+                            missingBucket ? __filename : `${__filename}.missing`
+                        )
+                    )
+                ).rejects.toMatchObject({
+                    errorId,
+                    httpStatusCode: 500,
+                    replacements: { ubername: 'H5P.Example1-1.1', filename },
+                    debugMessage,
+                    message,
+                    stack: expect.not.stringContaining(filename)
+                });
+                expect(log.mock.calls).toEqual([[message]]);
+                const diagnostics = JSON.stringify(debug.mock.calls);
+                expect(diagnostics).not.toContain(filename);
+                expect(diagnostics).not.toContain(bucketName);
+            } finally {
+                debug.mockRestore();
+                log.mockRestore();
+            }
+        }
+    );
 
     it('saves and reads files', async () => {
         // Prepare
