@@ -77,8 +77,9 @@ export const catchAndPassOnErrors =
                     : req.t(err.errorId, err.replacements);
             clientErrorId = err.clientErrorId || '';
 
-            log.debug(`H5PError: ${statusCode} - ${statusText}`);
-            log.debug(err.stack);
+            // Translated text and the stack can both include user-supplied
+            // replacements, including those from nested package errors.
+            log.debug(`H5PError: ${statusCode} - ${err.errorId}`);
 
             if (err instanceof AggregateH5pError) {
                 detailsList = err.getErrors().map((e) => ({
