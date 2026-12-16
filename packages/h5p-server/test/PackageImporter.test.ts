@@ -1,5 +1,5 @@
 import { createWriteStream } from 'fs';
-import { mkdir, readdir, readFile, stat, writeFile } from 'fs/promises';
+import { mkdir, readdir, readFile, rename, stat, writeFile } from 'fs/promises';
 import * as path from 'path';
 import promisepipe from 'promisepipe';
 import { BufferWritableMock } from 'stream-mock';
@@ -23,6 +23,7 @@ import {
 } from '../src/types';
 
 import User from './User';
+import { createH5PEditor } from './helpers/H5PEditor';
 
 /**
  * Recursively zips a directory into a .h5p package file. Used by tests that
@@ -61,6 +62,65 @@ async function zipDirectory(
 }
 
 describe('package importer', () => {
+    it.each(['media', '#tmp'])(
+        'rejects a media reference resolving to a directory (%s) before staging it',
+        async (reference) => {
+            await withDir(
+                async ({ path: root }) => {
+                    const extracted = path.join(root, 'package');
+                    await PackageImporter.extractPackage(
+                        path.resolve('test/data/validator/valid2.h5p'),
+                        extracted,
+                        {
+                            includeContent: true,
+                            includeLibraries: true,
+                            includeMetadata: true
+                        }
+                    );
+                    const content = path.join(extracted, 'content');
+                    await mkdir(path.join(content, 'media'));
+                    await rename(
+                        path.join(content, 'earth.jpg'),
+                        path.join(content, 'media', 'earth.jpg')
+                    );
+                    const { h5pEditor, temporaryStorage } =
+                        createH5PEditor(root);
+                    const save = vi.spyOn(temporaryStorage, 'saveFile');
+                    const upload = async (imagePath: string) => {
+                        await writeFile(
+                            path.join(content, 'content.json'),
+                            JSON.stringify({ image: { path: imagePath } })
+                        );
+                        const archive = path.join(root, 'upload.h5p');
+                        await zipDirectory(extracted, archive);
+                        return h5pEditor.uploadPackage(
+                            await readFile(archive),
+                            new User()
+                        );
+                    };
+
+                    await expect(upload(reference)).rejects.toMatchObject({
+                        errorId: 'upload-validation-error',
+                        clientErrorId: 'invalid-file-reference',
+                        httpStatusCode: 400,
+                        message: 'upload-validation-error'
+                    });
+                    expect(save).not.toHaveBeenCalled();
+                    await expect(
+                        upload('media/missing.jpg')
+                    ).resolves.toMatchObject({
+                        parameters: { image: { path: '' } }
+                    });
+                    expect(save).not.toHaveBeenCalled();
+                    const { parameters } = await upload('media/earth.jpg');
+                    expect(parameters.image.path).toMatch(/#tmp$/);
+                    expect(save).toHaveBeenCalledTimes(1);
+                },
+                { unsafeCleanup: true }
+            );
+        }
+    );
+
     it('installs libraries', async () => {
         await withDir(
             async ({ path: tmpDirPath }) => {
