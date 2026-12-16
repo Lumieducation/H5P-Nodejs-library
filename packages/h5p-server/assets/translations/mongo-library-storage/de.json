@@ -1,0 +1,20 @@
+{
+    "add-file-error": "Die Datei konnte nicht zur Bibliothek hinzugefügt werden.",
+    "deleting-files-error": "Die Bibliotheksdateien konnten nicht gelöscht werden.",
+    "error-adding-metadata": "Die Metadaten der Bibliothek konnten nicht gespeichert werden.",
+    "error-deleting": "Die Bibliothek konnte nicht gelöscht werden.",
+    "error-getting-addons": "Die Erweiterungen der Bibliothek konnten nicht geladen werden.",
+    "error-getting-dependents": "Die Abhängigkeiten der Bibliothek konnten nicht ermittelt werden.",
+    "error-getting-file-data": "Die Bibliotheksdatei konnte nicht gelesen werden.",
+    "error-getting-languages": "Die verfügbaren Sprachen der Bibliothek konnten nicht ermittelt werden.",
+    "error-getting-libraries": "Die Liste der Bibliotheken konnte nicht geladen werden.",
+    "error-getting-library-metadata": "Die Metadaten der Bibliothek konnten nicht geladen werden.",
+    "error-getting-stats": "Die Eigenschaften der Bibliotheksdatei konnten nicht gelesen werden.",
+    "error-listing-files": "Die Liste der Bibliotheksdateien konnte nicht geladen werden.",
+    "file-exists-error": "Es konnte nicht geprüft werden, ob die Bibliotheksdatei vorhanden ist.",
+    "install-library-already-installed": "Diese Bibliothek ist bereits installiert.",
+    "library-not-found": "Die Bibliothek wurde nicht gefunden.",
+    "multiple-libraries": "Es wurden mehrere Kopien dieser Bibliothek gefunden.",
+    "update-additional-metadata-error": "Die zusätzlichen Metadaten der Bibliothek konnten nicht aktualisiert werden.",
+    "update-error": "Die Bibliothek konnte nicht aktualisiert werden."
+}

@@ -123,7 +123,9 @@ const start = async (): Promise<void> => {
                 'hub',
                 'library-metadata',
                 'metadata-semantics',
+                'mongo-library-storage',
                 'mongo-s3-content-storage',
+                'mongo-s3-library-storage',
                 's3-temporary-storage',
                 'server',
                 'storage-file-implementations'

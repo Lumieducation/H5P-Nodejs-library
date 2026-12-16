@@ -1,0 +1,14 @@
+{
+    "clear-library-not-found": "The files could not be removed because the library was not found.",
+    "deleting-files-error": "The library files could not be deleted.",
+    "error-adding-metadata": "The library metadata could not be saved.",
+    "error-deleting": "The library could not be deleted.",
+    "error-getting-addons": "The library add-ons could not be loaded.",
+    "error-getting-dependents": "The library dependencies could not be determined.",
+    "error-getting-libraries": "The list of libraries could not be loaded.",
+    "error-getting-library-metadata": "The library metadata could not be loaded.",
+    "library-not-found": "The library could not be found.",
+    "s3-upload-error": "The library file could not be uploaded.",
+    "update-additional-metadata-error": "The additional library metadata could not be updated.",
+    "update-error": "The library could not be updated."
+}
