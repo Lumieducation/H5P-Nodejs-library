@@ -49,7 +49,12 @@ export function validateFilename(
     // expect for ranges of non-printable ASCII characters:
     // &$@=;:+ ,?\\{^}%`]'">[~<#
 
-    if ((invalidCharactersRegExp ?? /[^A-Za-z0-9\-._!()@/]/g).test(filename)) {
+    // Global and sticky patterns carry lastIndex between calls to test().
+    // Start at zero without changing a shared storage option.
+    const invalidCharacters = invalidCharactersRegExp
+        ? new RegExp(invalidCharactersRegExp)
+        : /[^A-Za-z0-9\-._!()@/]/;
+    if (invalidCharacters.test(filename)) {
         log.error('Found illegal character in filename');
         throw new H5pError('illegal-filename', { filename }, 400);
     }
