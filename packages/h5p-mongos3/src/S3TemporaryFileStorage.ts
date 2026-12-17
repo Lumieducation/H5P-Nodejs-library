@@ -85,7 +85,7 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
      * @param _ownerId the user ID of the user who wants to delete the file
      */
     public async deleteFile(filename: string, _ownerId: string): Promise<void> {
-        log.debug(`Deleting file "${filename}" from temporary storage.`);
+        log.debug('Deleting a temporary file.');
         validateFilename(filename);
 
         if (!filename) {
@@ -98,10 +98,8 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
                 Bucket: this.options?.s3Bucket,
                 Key: filename
             });
-        } catch (error) {
-            log.error(
-                `Error while deleting a file from S3 storage: ${error.message}`
-            );
+        } catch {
+            log.error('Could not delete a temporary file from S3 storage.');
             throw new H5pError(
                 's3-temporary-storage:deleting-file-error',
                 { filename },
@@ -116,7 +114,7 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
      * @param _user the user who wants to access the file
      */
     public async fileExists(filename: string, _user: IUser): Promise<boolean> {
-        log.debug(`Checking if file ${filename} exists in temporary storage.`);
+        log.debug('Checking if a temporary file exists.');
         validateFilename(filename);
 
         return Boolean(await this.headFile(filename));
@@ -158,7 +156,7 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
         rangeStart?: number,
         rangeEnd?: number
     ): Promise<Readable> {
-        log.debug(`Getting stream for temporary file "${filename}".`);
+        log.debug('Getting a temporary file stream.');
         validateFilename(filename);
 
         if (!filename) {
