@@ -229,7 +229,7 @@ export default class ContentUserDataManager {
             );
         }
 
-        let states =
+        const states =
             await this.contentUserDataStorage.getContentUserDataByContentIdAndUser(
                 contentId,
                 asUserId ?? actingUser.id,
@@ -240,19 +240,35 @@ export default class ContentUserDataManager {
             return undefined;
         }
 
-        states = states.filter((s) => s.preload === true);
+        // H5P.getUserData reads [subContentId][dataType], not the ordinal
+        // position of each row. Limit sparse padding to 3 KiB beyond the
+        // number of stored rows. Other IDs can still be loaded on demand.
+        const maxSlots = states.length + 1024;
+        const mappedStates: ISerializedContentUserData[] = [];
+        for (const state of states) {
+            if (state.preload !== true) {
+                continue;
+            }
+            const index = Number(state.subContentId);
+            if (
+                !Number.isInteger(index) ||
+                index < 0 ||
+                index >= maxSlots ||
+                String(index) !== String(state.subContentId)
+            ) {
+                continue;
+            }
 
-        const sortedStates = states.sort(
-            (a, b) => Number(a.subContentId) - Number(b.subContentId)
-        );
-
-        const mappedStates = sortedStates
-            // filter removes states where preload is set to false
-            .filter((state) => state.preload)
-            // maps the state to an object where the key is the dataType and the userState is the value
-            .map((state) => ({
+            // Holes become null in JSON. H5P caches AJAX responses into
+            // existing entries and only initializes undefined entries.
+            while (mappedStates.length <= index) {
+                mappedStates.push({});
+            }
+            mappedStates[index] = {
+                ...mappedStates[index],
                 [state.dataType]: state.userState
-            }));
+            };
+        }
 
         return mappedStates;
     }
