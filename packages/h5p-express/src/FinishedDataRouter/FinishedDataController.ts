@@ -2,6 +2,7 @@ import * as express from 'express';
 import {
     AjaxSuccessResponse,
     ContentUserDataManager,
+    H5pError,
     IH5PConfig,
     IPostContentUserData
 } from '@lumieducation/h5p-server';
@@ -30,6 +31,10 @@ export default class FinishedDataController {
         }
 
         const { user, body } = req;
+        if (typeof body?.contentId !== 'string' || !body.contentId.trim()) {
+            throw new H5pError('malformed-request', {}, 400);
+        }
+
         const { contentId, score, maxScore, opened, finished, time } = body;
 
         await this.contentUserDataManager.setFinished(

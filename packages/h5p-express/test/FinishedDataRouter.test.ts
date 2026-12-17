@@ -112,6 +112,57 @@ describe('ContentUserData endpoint adapter for finished data', () => {
         expect(res.status).toBe(200);
     });
 
+    it.each([
+        ['no parsed body', undefined],
+        ['no content ID', { score: 0 }],
+        ['a blank content ID', { contentId: '  ' }],
+        ['multiple content IDs', { contentId: ['a', 'b'] }]
+    ] as const)(
+        'rejects POST to /finishedData with %s before saving',
+        async (_, body) => {
+            const res = await supertest(app).post('/finishedData').send(body);
+
+            expect(res.status).toBe(400);
+            expect(res.body).toMatchObject({
+                success: false,
+                message: 'malformed-request'
+            });
+            expect(
+                mockContentUserDataManager.setFinished
+            ).not.toHaveBeenCalled();
+        }
+    );
+
+    it('accepts zero scores and a missing time', async () => {
+        const res = await supertest(app).post('/finishedData').send({
+            contentId: '0',
+            score: 0,
+            maxScore: 0,
+            opened: 0,
+            finished: 0
+        });
+
+        expect(res.status).toBe(200);
+        expect(mockContentUserDataManager.setFinished).toHaveBeenCalledWith(
+            '0',
+            0,
+            0,
+            0,
+            0,
+            undefined,
+            user
+        );
+    });
+
+    it('checks whether the feature is enabled before reading the body', async () => {
+        h5pEditor.config.setFinishedEnabled = false;
+
+        const res = await supertest(app).post('/finishedData');
+
+        expect(res.status).toBe(403);
+        expect(mockContentUserDataManager.setFinished).not.toHaveBeenCalled();
+    });
+
     it('rejects POST to /finishedData when feature is disabled', async () => {
         const contentId = 'contentId';
         const score = 1;
