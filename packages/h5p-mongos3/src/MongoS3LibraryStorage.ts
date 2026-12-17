@@ -20,6 +20,7 @@ import {
     Logger
 } from '@lumieducation/h5p-server';
 
+import listFilesForDeletion from './listFilesForDeletion';
 import {
     deleteObjects,
     getS3UploadDebugMessage,
@@ -251,7 +252,22 @@ export default class MongoS3LibraryStorage implements ILibraryStorage {
         if (!(await this.isInstalled(library))) {
             throw new H5pError('mongo-s3-library-storage:library-not-found');
         }
-        await this.clearFiles(library);
+        // clearFiles is also used during updates and accepts a best-effort
+        // listing. Removing the metadata requires a complete listing.
+        try {
+            const files = await listFilesForDeletion(
+                this.s3,
+                this.options.s3Bucket,
+                this.getS3Key(library, '')
+            );
+            await deleteObjects(
+                files.map((file) => this.getS3Key(library, file)),
+                this.options.s3Bucket,
+                this.s3
+            );
+        } catch {
+            throw new H5pError('mongo-s3-library-storage:deleting-files-error');
+        }
 
         let result: DeleteResult;
         try {
