@@ -414,13 +414,20 @@ export default class FileLibraryStorage implements ILibraryStorage {
      * Checks if a library is installed in the system.
      * @param library the library to check
      * @returns true if installed, false if not
+     * @throws if storage cannot determine whether the metadata exists
      */
     public async isInstalled(library: ILibraryName): Promise<boolean> {
         try {
             await access(this.getFilePath(library, 'library.json'));
             return true;
-        } catch {
-            return false;
+        } catch (error) {
+            if (error?.code === 'ENOENT') {
+                return false;
+            }
+            // A false result can be cached or trigger a new installation.
+            throw new H5pError(
+                'storage-file-implementations:error-checking-library-installation'
+            );
         }
     }
 
