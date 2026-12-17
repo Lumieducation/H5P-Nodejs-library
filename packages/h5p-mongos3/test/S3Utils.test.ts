@@ -5,6 +5,28 @@ import { sanitizeFilename, validateFilename } from '../src/S3Utils';
 
 describe('S3Utils', () => {
     describe('validateFilename', () => {
+        it.each([/ /g, / /y])(
+            'validates every filename independently with %s',
+            (pattern) => {
+                const filename = ' example.png';
+                for (let attempt = 0; attempt < 2; attempt++) {
+                    expect(() => validateFilename(filename, pattern)).toThrow(
+                        expect.objectContaining({
+                            errorId: 'illegal-filename',
+                            httpStatusCode: 400,
+                            replacements: { filename }
+                        })
+                    );
+                }
+                pattern.lastIndex = 1;
+                expect(() => validateFilename(filename, pattern)).toThrow();
+                expect(() =>
+                    validateFilename('example.png', pattern)
+                ).not.toThrow();
+                expect(pattern.lastIndex).toBe(1);
+            }
+        );
+
         it('logs the rejection reason and preserves localization details', () => {
             const filename = 'images/synthetic label.png';
             const log = vi
