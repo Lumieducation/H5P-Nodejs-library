@@ -1,6 +1,7 @@
 import * as express from 'express';
 import {
     ContentUserDataManager,
+    H5pError,
     IAjaxResponse,
     IPostContentUserData,
     AjaxSuccessResponse,
@@ -105,6 +106,9 @@ export default class ContentUserDataController {
         }
 
         const { user, body } = req;
+        if (body?.data === undefined) {
+            throw new H5pError('malformed-request', {}, 400);
+        }
 
         await this.contentUserDataManager.createOrUpdateContentUserData(
             contentId,

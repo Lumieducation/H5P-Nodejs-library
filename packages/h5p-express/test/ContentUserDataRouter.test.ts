@@ -82,6 +82,66 @@ describe('ContentUserData endpoint adapter', () => {
         tempDir = '';
     });
 
+    it.each([undefined, { invalidate: 1, preload: 0 }])(
+        'rejects a POST without data before saving %j',
+        async (body) => {
+            const res = await supertest(app)
+                .post('/contentUserData/contentId/state/0')
+                .send(body);
+
+            expect(
+                mockContentUserDataManager.createOrUpdateContentUserData
+            ).not.toHaveBeenCalled();
+            expect(res.status).toBe(400);
+            expect(res.body).toMatchObject({
+                success: false,
+                message: 'malformed-request'
+            });
+        }
+    );
+
+    it.each([0, '0', ''])(
+        'forwards explicit data %j unchanged',
+        async (data) => {
+            const res = await supertest(app)
+                .post('/contentUserData/contentId/state/0')
+                .send({ data, invalidate: 0, preload: 1 });
+
+            expect(res.status).toBe(200);
+            expect(
+                mockContentUserDataManager.createOrUpdateContentUserData
+            ).toHaveBeenCalledWith(
+                'contentId',
+                'state',
+                '0',
+                data,
+                false,
+                true,
+                user,
+                undefined,
+                undefined
+            );
+        }
+    );
+
+    it.each([
+        { interval: 30, status: 200 },
+        { interval: false, status: 403 }
+    ])(
+        'handles ignorePost=yes before checking data when the save interval is $interval',
+        async ({ interval, status }) => {
+            h5pEditor.config.contentUserStateSaveInterval = interval;
+            const res = await supertest(app).post(
+                '/contentUserData/contentId/state/0?ignorePost=yes'
+            );
+
+            expect(res.status).toBe(status);
+            expect(
+                mockContentUserDataManager.createOrUpdateContentUserData
+            ).not.toHaveBeenCalled();
+        }
+    );
+
     it('calls createOrUpdateContentUserData on POST without contextId', async () => {
         const contentId = 'contentId';
         const dataType = 'state';
