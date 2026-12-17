@@ -209,7 +209,9 @@ export default class MongoS3LibraryStorage implements ILibraryStorage {
             await deleteObjects(
                 filesToDelete.map((f) => this.getS3Key(library, f)),
                 this.options.s3Bucket,
-                this.s3
+                this.s3,
+                // LibraryManager removes the library if an update throws.
+                'library-update'
             );
         } catch (error) {
             log.error(

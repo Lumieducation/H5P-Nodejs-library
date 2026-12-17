@@ -89,12 +89,13 @@ export function sanitizeFilename(
  * @param keys a list of keys to delete
  * @param bucket
  * @param s3
- * @param keyResolver
+ * @param mode Library updates keep their previous best-effort behavior for per-key errors.
  */
 export async function deleteObjects(
     keys: string[],
     bucket: string,
-    s3: S3
+    s3: S3,
+    mode: 'delete' | 'library-update' = 'delete'
 ): Promise<void> {
     // S3 batch deletes only work with 1000 files at a time, so we
     // might have to do this in several requests.
@@ -131,8 +132,14 @@ export async function deleteObjects(
                 }
             );
             try {
-                await s3.send(command);
-                log.debug('Deleted files in S3 storage.');
+                const result = await s3.send(command);
+                // A successful HTTP response can still report individual failures.
+                if (result?.Errors?.length) {
+                    log.error('S3 rejected one or more file deletions.');
+                    if (mode === 'delete') failedBatches += 1;
+                } else {
+                    log.debug('Deleted files in S3 storage.');
+                }
             } catch {
                 log.error(
                     'S3 batch deletion failed. Continuing with remaining batches.'
