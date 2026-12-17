@@ -16,6 +16,7 @@ import {
     Logger
 } from '@lumieducation/h5p-server';
 
+import listFilesForDeletion from './listFilesForDeletion';
 import {
     validateFilename,
     sanitizeFilename,
@@ -247,16 +248,20 @@ export default class MongoS3ContentStorage implements IContentStorage {
      * Deletes a content object and all its dependent files from the repository.
      * Throws errors if something goes wrong.
      * @param contentId The content id to delete.
-     * @param user The user who wants to delete the content
+     * @param _user The user who wants to delete the content
      * @returns
      */
     public async deleteContent(
         contentId: ContentId,
-        user?: IUser
+        _user?: IUser
     ): Promise<void> {
         log.debug(`Deleting content with id ${contentId}.`);
         try {
-            const filesToDelete = await this.listFiles(contentId, user);
+            const filesToDelete = await listFilesForDeletion(
+                this.s3,
+                this.options.s3Bucket,
+                MongoS3ContentStorage.getS3Key(contentId, '')
+            );
             log.debug(
                 `${filesToDelete.length} files in S3 storage must be deleted.`
             );
