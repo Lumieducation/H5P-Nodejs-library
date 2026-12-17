@@ -4,6 +4,7 @@
     "clear-library-not-found": "Die Bibliothek {{libraryName}} kann nicht geleert werden, da sie nicht installiert ist.",
     "delete-content-file-not-found": "Die Datei {{filename}} kann nicht gelöscht werden, da sie nicht existiert.",
     "delete-content-not-found": "Inhalt kann nicht gelöscht werden, da er nicht existiert.",
+    "error-checking-library-installation": "Es konnte nicht geprüft werden, ob die Bibliothek installiert ist.",
     "error-creating-content": "Inhalt konnte nicht erstellt werden.",
     "error-generating-content-id": "Es konnte keine ID für den neuen Inhalt erstellt werden.",
     "error-generating-unique-temporary-filename": "Es konnte kein eindeutiger Dateiname für {{name}} erzeugt werden",
