@@ -461,14 +461,21 @@ export default class PackageImporter {
     }
 
     /**
-     * Gets all libraries referenced in the metadata
+     * A package can reference the same version in several dependency lists.
+     * Check it once so the aggregate and its child errors agree.
      * @param metadata
      * @returns the libraries
      */
     private getRequiredLibraries = (
         metadata: IContentMetadata
-    ): ILibraryName[] =>
-        (metadata.editorDependencies ?? [])
+    ): ILibraryName[] => {
+        const dependencies = new Map<string, ILibraryName>();
+        for (const library of (metadata.editorDependencies ?? [])
             .concat(metadata.dynamicDependencies ?? [])
-            .concat(metadata.preloadedDependencies);
+            .concat(metadata.preloadedDependencies)) {
+            const key = `${library.machineName}-${library.majorVersion}.${library.minorVersion}`;
+            dependencies.set(key, library);
+        }
+        return [...dependencies.values()];
+    };
 }
