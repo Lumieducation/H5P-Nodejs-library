@@ -94,9 +94,7 @@ export default class MongoContentUserDataStorage implements IContentUserDataStor
         userId: string,
         contextId?: string
     ): Promise<IContentUserData> {
-        log.debug(
-            `getContentUserData: loading contentUserData for contentId ${contentId} and userId ${userId} and contextId ${contextId}`
-        );
+        log.debug('getContentUserData: loading content user data');
 
         return this.cleanMongoUserData(
             await this.userDataCollection.findOne<IContentUserData>({
