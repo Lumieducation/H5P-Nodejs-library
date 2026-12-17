@@ -94,14 +94,14 @@ export default class MongoS3ContentStorage implements IContentStorage {
     private static getS3Key(contentId: ContentId, filename: string): string {
         const key = `${contentId}/${filename}`;
         if (key.length > 1024) {
-            log.error(
-                `The S3 key for "${filename}" in content object with id ${contentId} is ${key.length} bytes long, but only 1024 are allowed.`
-            );
-            throw new H5pError(
+            const error = new H5pError(
                 'mongo-s3-content-storage:filename-too-long',
-                { filename },
+                {},
                 400
             );
+            error.replacements = { filename };
+            log.error(error.message);
+            throw error;
         }
         return key;
     }
@@ -191,6 +191,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
     ): Promise<void> {
         log.debug('Uploading content file to S3 storage.');
         validateFilename(filename);
+        const key = MongoS3ContentStorage.getS3Key(contentId, filename);
 
         try {
             await new Upload({
@@ -200,7 +201,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
                     ACL: this.options.s3Acl ?? 'private',
                     Body: stream as Readable,
                     Bucket: this.options.s3Bucket,
-                    Key: MongoS3ContentStorage.getS3Key(contentId, filename),
+                    Key: key,
                     Metadata: {
                         owner: user.id
                     }

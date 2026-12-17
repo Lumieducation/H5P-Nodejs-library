@@ -384,6 +384,50 @@ describe('MongoS3ContentStorage', () => {
         ).rejects.toMatchObject(missing);
     });
 
+    it('rejects an overlong upload key locally with the validation error', async () => {
+        const contentId = 'example';
+        const filename = 'a'.repeat(1024 - contentId.length);
+        const send = vi.spyOn(s3, 'send');
+        const error = vi.spyOn(Logger.prototype, 'error');
+        try {
+            await expect(
+                storage.addFile(
+                    contentId,
+                    filename,
+                    new BufferReadableMock([0]),
+                    stubUser
+                )
+            ).rejects.toMatchObject({
+                errorId: 'mongo-s3-content-storage:filename-too-long',
+                httpStatusCode: 400,
+                replacements: { filename },
+                message: 'mongo-s3-content-storage:filename-too-long',
+                stack: expect.not.stringContaining(filename)
+            });
+            expect(send).not.toHaveBeenCalled();
+            expect(error).toHaveBeenCalledTimes(1);
+            expect(error).toHaveBeenCalledWith(
+                'mongo-s3-content-storage:filename-too-long'
+            );
+        } finally {
+            send.mockRestore();
+            error.mockRestore();
+        }
+    });
+
+    it('accepts an upload key of exactly 1024 bytes', async () => {
+        const filename = ('a'.repeat(199) + '/').repeat(4) + 'b'.repeat(216);
+        await storage.addFile(
+            'example',
+            filename,
+            new BufferReadableMock([0]),
+            stubUser
+        );
+        await expect(storage.fileExists('example', filename)).resolves.toBe(
+            true
+        );
+    });
+
     it('retains the upstream HTTP status on a rejected content upload', async () => {
         const missingBucket = new MongoS3ContentStorage(s3, mongoCollection, {
             s3Bucket: `${bucketName}-missing`
