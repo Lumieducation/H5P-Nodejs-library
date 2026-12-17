@@ -120,19 +120,21 @@ export default class FileLibraryStorage implements ILibraryStorage {
 
         const libPath = this.getDirectoryPath(library);
         try {
-            await access(libPath);
+            // Claim the directory before writing or cleaning up any files.
+            await mkdir(libPath);
+        } catch (error) {
+            if (error?.code !== 'EEXIST') {
+                throw error;
+            }
             throw new H5pError(
                 'storage-file-implementations:install-library-already-installed',
                 {
                     libraryName: LibraryName.toUberName(library)
                 }
             );
-        } catch {
-            // Do nothing
         }
 
         try {
-            await mkdir(libPath, { recursive: true });
             await writeFile(
                 this.getFilePath(library, 'library.json'),
                 JSON.stringify(libraryMetadata)

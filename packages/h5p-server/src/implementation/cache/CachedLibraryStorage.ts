@@ -89,22 +89,28 @@ export default class CachedLibraryStorage implements ILibraryStorage {
         libraryData: ILibraryMetadata,
         restricted: boolean
     ): Promise<IInstalledLibrary> {
-        const result = this.storage.addLibrary(libraryData, restricted);
-        await this.cache.del(this.INSTALLED_LIBRARY_NAMES_CACHE_KEY);
-        await this.cache.del(this.ADDONS_CACHE_KEY);
-        await this.cache.del(
-            this.getCacheKeyForMetadata(
-                libraryData,
-                this.LIBRARY_IS_INSTALLED_CACHE_KEY
-            )
-        );
-        await this.cache.del(
-            this.getCacheKeyForLibraryListByMachineName(libraryData.machineName)
-        );
-        await this.cache.del(
-            this.getCacheKeyForMetadata(libraryData, this.FILE_LIST)
-        );
-        return result;
+        try {
+            // Handle a rejected add before awaiting any cache operations.
+            return await this.storage.addLibrary(libraryData, restricted);
+        } finally {
+            // A competing installer may have made a cached miss stale.
+            await this.cache.del(this.INSTALLED_LIBRARY_NAMES_CACHE_KEY);
+            await this.cache.del(this.ADDONS_CACHE_KEY);
+            await this.cache.del(
+                this.getCacheKeyForMetadata(
+                    libraryData,
+                    this.LIBRARY_IS_INSTALLED_CACHE_KEY
+                )
+            );
+            await this.cache.del(
+                this.getCacheKeyForLibraryListByMachineName(
+                    libraryData.machineName
+                )
+            );
+            await this.cache.del(
+                this.getCacheKeyForMetadata(libraryData, this.FILE_LIST)
+            );
+        }
     }
 
     /**
