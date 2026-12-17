@@ -297,18 +297,14 @@ export default class MongoS3ContentStorage implements IContentStorage {
         filename: string,
         user?: IUser
     ): Promise<void> {
-        log.debug(
-            `Deleting file "${filename}" from content with id ${contentId}.`
-        );
+        log.debug('Deleting content file from S3 storage.');
         try {
             await this.s3.deleteObject({
                 Bucket: this.options.s3Bucket,
                 Key: MongoS3ContentStorage.getS3Key(contentId, filename)
             });
-        } catch (error) {
-            log.error(
-                `Error while deleting a file from S3 storage: ${error.message}`
-            );
+        } catch {
+            log.error('Error while deleting a file from S3 storage.');
             throw new H5pError(
                 'mongo-s3-content-storage:deleting-file-error',
                 { filename },
@@ -327,9 +323,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
         contentId: ContentId,
         filename: string
     ): Promise<boolean> {
-        log.debug(
-            `Checking if file ${filename} exists in content with id ${contentId}.`
-        );
+        log.debug('Checking if content file exists in S3 storage.');
         validateFilename(filename);
 
         if (!contentId) {
@@ -386,9 +380,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
         rangeStart?: number,
         rangeEnd?: number
     ): Promise<Readable> {
-        log.debug(
-            `Getting stream for file "${filename}" in content ${contentId}.`
-        );
+        log.debug('Getting stream for content file from S3 storage.');
         validateFilename(filename);
 
         if (!contentId) {
