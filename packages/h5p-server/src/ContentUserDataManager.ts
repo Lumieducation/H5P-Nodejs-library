@@ -44,7 +44,7 @@ export default class ContentUserDataManager {
             return;
         }
 
-        log.debug(`Deleting contentUserData for userId ${forUserId}`);
+        log.debug('Deleting user content states');
 
         if (
             !(await this.permissionSystem.checkForUserData(
@@ -83,9 +83,7 @@ export default class ContentUserDataManager {
         }
 
         if (contentId) {
-            log.debug(
-                `Deleting invalidated contentUserData for contentId ${contentId}`
-            );
+            log.debug('Deleting invalidated content states');
             return this.contentUserDataStorage.deleteInvalidatedContentUserData(
                 contentId
             );
@@ -106,7 +104,7 @@ export default class ContentUserDataManager {
             return;
         }
 
-        log.debug(`Deleting all content user data for contentId ${contentId}`);
+        log.debug('Deleting all states for content');
 
         if (
             !(await this.permissionSystem.checkForUserData(
@@ -156,11 +154,7 @@ export default class ContentUserDataManager {
             return;
         }
 
-        log.debug(
-            `Loading content user data for user with id ${
-                asUserId ?? actingUser.id
-            }, contentId ${contentId}, subContentId ${subContentId}, dataType ${dataType}, contextId ${contextId}`
-        );
+        log.debug('Loading a user content state');
 
         if (
             !(await this.permissionSystem.checkForUserData(
@@ -215,9 +209,7 @@ export default class ContentUserDataManager {
             return;
         }
 
-        log.debug(
-            `Generating contentUserDataIntegration for user with id ${actingUser.id}, contentId ${contentId} and contextId ${contextId}.`
-        );
+        log.debug('Generating the user state integration');
 
         if (
             !(await this.permissionSystem.checkForUserData(
@@ -290,9 +282,7 @@ export default class ContentUserDataManager {
             return;
         }
 
-        log.debug(
-            `saving finished data for ${actingUser.id} and contentId ${contentId}`
-        );
+        log.debug('Saving finished data');
 
         if (
             !(await this.permissionSystem.checkForUserData(
@@ -349,7 +339,7 @@ export default class ContentUserDataManager {
         asUserId?: string
     ): Promise<void> {
         if (typeof invalidate !== 'boolean' || typeof preload !== 'boolean') {
-            log.error(`invalid arguments passed for contentId ${contentId}`);
+            log.error('Invalid flags for a user content state update');
             throw new Error(
                 "createOrUpdateContentUserData received invalid arguments: invalidate or preload weren't boolean"
             );
@@ -358,11 +348,7 @@ export default class ContentUserDataManager {
             return;
         }
 
-        log.debug(
-            `Saving contentUserData for user with id ${
-                asUserId ?? actingUser.id
-            } and contentId ${contentId}`
-        );
+        log.debug('Saving a user content state');
 
         if (
             !(await this.permissionSystem.checkForUserData(
