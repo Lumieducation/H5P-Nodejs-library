@@ -143,6 +143,47 @@ describe('H5P.render()', () => {
         );
     });
 
+    it('keeps read-only state visible without overflowing the browser timer', async () => {
+        const user = new User();
+        const config = new H5PConfig(undefined);
+        const player = new H5PPlayer(
+            undefined,
+            undefined,
+            config,
+            undefined,
+            undefined,
+            undefined,
+            undefined,
+            MockContentUserDataStorage('foo', user.id)
+        ).setRenderer((model) => model);
+        const render = (readOnlyState: boolean): Promise<IPlayerModel> =>
+            player.render('foo', user, 'en', {
+                metadataOverride: {} as any,
+                parametersOverride: {},
+                readOnlyState
+            });
+
+        const { integration } = await render(true);
+        expect(integration.contents['cid-foo'].contentUserData).toEqual([
+            { state: `foo-${user.id}` }
+        ]);
+        expect(integration.ajax.contentUserData).toContain('ignorePost=yes');
+        // Core tests saveFreq for truthiness before forwarding previous state.
+        expect(integration.saveFreq).toBe(2_147_483);
+        expect(Number(integration.saveFreq) * 1000).toBeLessThanOrEqual(
+            2_147_483_647
+        );
+
+        config.contentUserStateSaveInterval = 8000;
+        const writable = await render(false);
+        expect(writable.integration.saveFreq).toBe(8);
+        expect(writable.integration.ajax.contentUserData).not.toContain(
+            'ignorePost'
+        );
+        config.contentUserStateSaveInterval = false;
+        expect((await render(false)).integration.saveFreq).toBe(false);
+    });
+
     it('adds the contextId to the contentUserData POST URL if contextId is used', async () => {
         const contentId = 'foo';
         const contentObject = {};

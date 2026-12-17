@@ -510,7 +510,11 @@ export default class H5PPlayer {
 
     private getSaveFreq(readOnlyState: boolean): number | boolean {
         if (readOnlyState) {
-            return Number.MAX_SAFE_INTEGER;
+            // H5P needs a truthy interval to restore previous answers. Use
+            // the longest whole seconds that fit a signed 32-bit timer
+            // after core converts to milliseconds. Larger delays can fire
+            // immediately and repeatedly post state that will be ignored.
+            return Math.floor(2_147_483_647 / 1000);
         }
         if (this.config.contentUserStateSaveInterval !== false) {
             return (
