@@ -381,7 +381,7 @@ describe('package importer', () => {
         );
     });
 
-    it('rejects content if a non-main dependency is missing', async () => {
+    it('reports each missing dependency version once across dependency lists', async () => {
         await withDir(
             async ({ path: tmpDirPath }) => {
                 const contentDir = path.join(tmpDirPath, 'content');
@@ -392,8 +392,8 @@ describe('package importer', () => {
                 await mkdir(extractDir, { recursive: true });
 
                 // Build a package fixture based on valid2.h5p, but with an
-                // additional preloadedDependency in h5p.json that is neither
-                // shipped inside the package nor installed on the system.
+                // absent dependency shared by three lists and a second
+                // version of the same library that is also missing.
                 await PackageImporter.extractPackage(
                     path.resolve('test/data/validator/valid2.h5p'),
                     extractDir,
@@ -407,11 +407,17 @@ describe('package importer', () => {
                 const h5pJson = JSON.parse(
                     await readFile(h5pJsonPath, 'utf-8')
                 );
-                h5pJson.preloadedDependencies.push({
+                const shared = {
                     machineName: 'H5P.NotShipped',
                     majorVersion: '1',
                     minorVersion: '0'
-                });
+                };
+                h5pJson.editorDependencies = [shared];
+                h5pJson.dynamicDependencies = [
+                    shared,
+                    { ...shared, minorVersion: '1' }
+                ];
+                h5pJson.preloadedDependencies.push(shared);
                 await writeFile(h5pJsonPath, JSON.stringify(h5pJson), 'utf-8');
                 const packagePath = path.join(
                     tmpDirPath,
@@ -459,12 +465,15 @@ describe('package importer', () => {
                 );
                 expect(errorIds).toContain('missing-required-library');
                 expect(errorIds).not.toContain('missing-main-library');
-                const requiredLibraryError = aggregateError
-                    .getErrors()
-                    .find((e) => e.errorId === 'missing-required-library');
-                expect(requiredLibraryError.replacements.library).toEqual(
-                    'H5P.NotShipped-1.0'
+                expect(aggregateError.httpStatusCode).toBe(400);
+                expect(aggregateError.replacements.libraries).toEqual(
+                    'H5P.NotShipped-1.0, H5P.NotShipped-1.1'
                 );
+                expect(
+                    aggregateError
+                        .getErrors()
+                        .map((error) => error.replacements.library)
+                ).toEqual(['H5P.NotShipped-1.0', 'H5P.NotShipped-1.1']);
             },
             { keep: false, unsafeCleanup: true }
         );
