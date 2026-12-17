@@ -99,7 +99,7 @@ export async function deleteObjects(
     // S3 batch deletes only work with 1000 files at a time, so we
     // might have to do this in several requests.
 
-    const errors = [];
+    let failedBatches = 0;
 
     while (keys.length > 0) {
         const nextFiles = keys.splice(0, 1000);
@@ -115,7 +115,6 @@ export async function deleteObjects(
                     }))
                 }
             };
-            log.debug('Delete params:', JSON.stringify(deleteParams));
             const deletePayload = JSON.stringify(deleteParams.Delete);
             const md5Hash = crypto
                 .createHash('md5')
@@ -132,20 +131,20 @@ export async function deleteObjects(
                 }
             );
             try {
-                const response = await s3.send(command);
-                log.debug('Deleted files in S3 storage.', response);
-            } catch (error) {
+                await s3.send(command);
+                log.debug('Deleted files in S3 storage.');
+            } catch {
                 log.error(
-                    `There was an error while deleting files in S3 storage. The delete operation will continue.\nError:`,
-                    error
+                    'S3 batch deletion failed. Continuing with remaining batches.'
                 );
-                errors.push(error);
+                failedBatches += 1;
             }
         }
     }
-    if (errors.length > 0) {
+    // Both storage adapters log this message. Provider errors can contain keys.
+    if (failedBatches > 0) {
         throw new Error(
-            `Errors while deleting files in S3 storage: ${errors.map((e) => e.message).join(', ')}`
+            `Errors while deleting files in S3 storage. Failed batches: ${failedBatches}.`
         );
     }
 }
