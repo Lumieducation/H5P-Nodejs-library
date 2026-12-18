@@ -1,4 +1,5 @@
 import { ContentScanner } from './ContentScanner';
+import H5pError from './helpers/H5pError';
 import Logger from './helpers/Logger';
 import LibraryManager from './LibraryManager';
 import { ILibraryName, ISemanticsEntry } from './types';
@@ -163,6 +164,13 @@ export class ContentFileScanner extends ContentScanner {
             // Path shouldn't be empty, but we simply ignore the entry in this
             // case.
             return undefined;
+        }
+        if (typeof params.path !== 'string') {
+            throw new H5pError(
+                'content-text-invalid-type',
+                { path: `${jsonPath}.path` },
+                400
+            );
         }
         if (ContentFileScanner.urlRegExp.test(params.path)) {
             // If the file is a reference to a URL, we don't return it.
