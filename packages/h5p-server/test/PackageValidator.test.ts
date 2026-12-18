@@ -1,5 +1,5 @@
 import * as path from 'path';
-import { dir } from 'tmp-promise';
+import { dir, withDir } from 'tmp-promise';
 import { readFile, rm, writeFile } from 'fs/promises';
 
 import H5PConfig from '../src/implementation/H5PConfig';
@@ -86,6 +86,57 @@ describe('validating H5P files', () => {
         await expect(
             validatePackage(libraryManagerMock, new H5PConfig(null), h5pFile2)
         ).rejects.toThrow('package-validation-failed:unable-to-parse-package');
+    });
+
+    describe('content/content.json', () => {
+        const validate = (json: string, checkContent = true) =>
+            withDir(
+                async ({ path: root }) => {
+                    await PackageImporter.extractPackage(
+                        path.resolve('test/data/validator/valid2.h5p'),
+                        root,
+                        {
+                            includeContent: true,
+                            includeLibraries: true,
+                            includeMetadata: true
+                        }
+                    );
+                    await writeFile(
+                        path.join(root, 'content/content.json'),
+                        json
+                    );
+                    return new PackageValidator(
+                        new H5PConfig(null),
+                        libraryManagerMock
+                    ).validateExtractedPackage(root, checkContent);
+                },
+                { unsafeCleanup: true }
+            );
+
+        it.each(['[]', '[{}]', 'null', 'false', '1', '"example"'])(
+            'rejects a non-object root (%s) before installation',
+            async (json) => {
+                await expect(validate(json)).rejects.toMatchObject({
+                    errorId: 'package-validation-failed',
+                    httpStatusCode: 400,
+                    clientErrorId: 'VALIDATION_FAILED',
+                    message: expect.stringContaining(
+                        'invalid-content-parameters'
+                    )
+                });
+            }
+        );
+
+        it.each(['{}', '{"slides":[{"elements":[]}]}'])(
+            'accepts object parameters (%s)',
+            async (json) => {
+                await expect(validate(json)).resolves.toBe(true);
+            }
+        );
+
+        it('ignores content parameters when only checking libraries', async () => {
+            await expect(validate('[]', false)).resolves.toBe(true);
+        });
     });
 
     it('rejects files with h5p.json not conforming to schema', async () => {

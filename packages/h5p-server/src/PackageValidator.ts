@@ -58,6 +58,7 @@ export default class PackageValidator {
     }
 
     private contentExtensionWhitelist: string[];
+    private contentParametersValidator: ValidateFunction;
     private h5pMetadataValidator: any;
     private languageFileRegex: RegExp = /^(-?[a-z]+){1,7}\.json$/i;
     private libraryDirectoryNameRegex: RegExp = /^[\w0-9\-.]{1,255}$/i;
@@ -263,11 +264,12 @@ export default class PackageValidator {
                 checkContent
             )
             .addRuleWhen(
-                this.jsonMustBeParsable(
+                this.jsonMustConformToSchema(
                     'content/content.json',
+                    this.contentParametersValidator,
+                    'invalid-content-parameters',
                     'unable-to-parse-package',
-                    undefined,
-                    undefined,
+                    false,
                     { filename: 'content/content.json' }
                 ),
                 checkContent
@@ -534,6 +536,11 @@ export default class PackageValidator {
             libraryNameSchema,
             librarySchema
         ]);
+        // H5P.newRunnable requires an object before it calls the content type.
+        // Nested lists and other field types depend on the library's semantics.
+        this.contentParametersValidator = jsonValidator.compile({
+            type: 'object'
+        });
         this.h5pMetadataValidator = jsonValidator.compile(h5pJsonSchema);
         this.libraryMetadataValidator = jsonValidator.compile(librarySchema);
         log.debug('Json validators initialized');
