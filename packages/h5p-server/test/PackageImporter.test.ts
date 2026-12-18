@@ -62,6 +62,51 @@ async function zipDirectory(
 }
 
 describe('package importer', () => {
+    it('stages packaged media when sanitization removes a directory name', async () => {
+        await withDir(
+            async ({ path: root }) => {
+                const extracted = path.join(root, 'package');
+                await PackageImporter.extractPackage(
+                    path.resolve('test/data/validator/valid2.h5p'),
+                    extracted,
+                    {
+                        includeContent: true,
+                        includeLibraries: true,
+                        includeMetadata: true
+                    }
+                );
+                const content = path.join(extracted, 'content');
+                await mkdir(path.join(content, '写真'));
+                await rename(
+                    path.join(content, 'earth.jpg'),
+                    path.join(content, '写真', 'earth.jpg')
+                );
+                await writeFile(
+                    path.join(content, 'content.json'),
+                    JSON.stringify({ image: { path: '写真/earth.jpg' } })
+                );
+                const archive = path.join(root, 'upload.h5p');
+                await zipDirectory(extracted, archive);
+                const { h5pEditor, temporaryStorage } = createH5PEditor(root);
+                const user = new User();
+                const { parameters } = await h5pEditor.uploadPackage(
+                    await readFile(archive),
+                    user
+                );
+                expect(parameters.image.path).toMatch(
+                    /^f\/earth-[a-z0-9]{8}\.jpg#tmp$/i
+                );
+                await expect(
+                    temporaryStorage.fileExists(
+                        parameters.image.path.slice(0, -4),
+                        user
+                    )
+                ).resolves.toBe(true);
+            },
+            { unsafeCleanup: true }
+        );
+    });
+
     it.each(['media', '#tmp'])(
         'rejects a media reference resolving to a directory (%s) before staging it',
         async (reference) => {
