@@ -74,6 +74,48 @@ describe('FileLibraryStorage.addLibrary', () => {
         ).resolves.toMatchObject({ type: 'patch' });
     });
 
+    it('patches an installed minor version while a sibling directory is claimed', async () => {
+        await storage.addLibrary(metadata);
+        // addLibrary claims the directory before writing library.json.
+        const sibling = { ...metadata, minorVersion: 2 };
+        const claimed = `${directory.path}/H5P.Example1-1.2`;
+        await mkdir(claimed);
+        const manager = new LibraryManager(storage);
+        const patch = `${__dirname}/data/patches/H5P.Example1-1.1.2`;
+
+        await expect(
+            manager.installFromDirectory(patch)
+        ).resolves.toMatchObject({
+            type: 'patch',
+            oldVersion: { minorVersion: 1, patchVersion: 1 },
+            newVersion: { minorVersion: 1, patchVersion: 2 }
+        });
+        await expect(storage.getLibrary(metadata)).resolves.toMatchObject({
+            patchVersion: 2
+        });
+        await expect(readdir(claimed)).resolves.toEqual([]);
+        await expect(
+            manager.isPatchedLibrary(sibling)
+        ).resolves.toBeUndefined();
+        await writeFile(`${claimed}/library.json`, JSON.stringify(sibling));
+        await expect(
+            manager.isPatchedLibrary({ ...sibling, patchVersion: 2 })
+        ).resolves.toMatchObject({
+            minorVersion: 2,
+            patchVersion: 1
+        });
+    });
+
+    it('propagates a failed metadata read for the requested version', async () => {
+        await storage.addLibrary(metadata);
+        const failure = new Error('metadata read failed');
+        vi.spyOn(storage, 'getLibrary').mockRejectedValueOnce(failure);
+        const manager = new LibraryManager(storage);
+        await expect(
+            manager.isPatchedLibrary({ ...metadata, patchVersion: 2 })
+        ).rejects.toBe(failure);
+    });
+
     it('handles a duplicate before starting asynchronous cache invalidation', async () => {
         const cache = createCache();
         const invalidate = vi.spyOn(cache, 'del');

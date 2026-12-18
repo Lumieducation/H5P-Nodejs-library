@@ -510,29 +510,18 @@ export default class LibraryManager {
         log.info(
             `checking if library ${LibraryName.toUberName(library)} is patched`
         );
-        const wrappedLibraryInfos = await this.listInstalledLibraries(
-            library.machineName
-        );
-        if (!wrappedLibraryInfos || !wrappedLibraryInfos[library.machineName]) {
+        // Sibling versions can still be writing their metadata. Only the
+        // requested major and minor version participates in a patch.
+        const { machineName, majorVersion, minorVersion } = library;
+        const name = { machineName, majorVersion, minorVersion };
+        if (!(await this.libraryExists(name))) {
             return undefined;
         }
-        const libraryInfos = wrappedLibraryInfos[library.machineName];
 
-        for (const lib of libraryInfos) {
-            if (
-                lib.majorVersion === library.majorVersion &&
-                lib.minorVersion === library.minorVersion
-            ) {
-                if (lib.patchVersion < library.patchVersion) {
-                    return {
-                        machineName: lib.machineName,
-                        majorVersion: lib.majorVersion,
-                        minorVersion: lib.minorVersion,
-                        patchVersion: lib.patchVersion
-                    };
-                }
-                break;
-            }
+        // A failed read of an installed version must stop the patch check.
+        const installed = await this.libraryStorage.getLibrary(name);
+        if (installed.patchVersion < library.patchVersion) {
+            return { ...name, patchVersion: installed.patchVersion };
         }
         return undefined;
     }
