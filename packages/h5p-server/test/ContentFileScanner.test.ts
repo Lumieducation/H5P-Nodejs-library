@@ -97,6 +97,47 @@ describe('ContentFileScanner', () => {
         ]);
     });
 
+    it.each([
+        ['file', { path: 1 }, '$.media.path'],
+        ['image', { path: {} }, '$.media.path'],
+        [
+            'image',
+            { originalImage: { path: true } },
+            '$.media.originalImage.path'
+        ],
+        [
+            'audio',
+            [null, { path: ['https://example.org/track.mp3'] }],
+            '$.media[1].path'
+        ],
+        ['video', [{ path: { toString: null } }], '$.media[0].path']
+    ] as const)(
+        'rejects a non-string %s path at its field',
+        async (type, media, field) => {
+            const manager = new LibraryManager(
+                new FileLibraryStorage('test/data/libraries')
+            );
+            vi.spyOn(manager, 'getSemantics').mockResolvedValue([
+                { name: 'media', type }
+            ]);
+            const scanner = new ContentFileScanner(manager);
+            await expect(
+                scanner.scanForFiles(
+                    { media },
+                    {
+                        machineName: 'Example.Media',
+                        majorVersion: 1,
+                        minorVersion: 0
+                    }
+                )
+            ).rejects.toMatchObject({
+                errorId: 'content-text-invalid-type',
+                httpStatusCode: 400,
+                replacements: { path: field }
+            });
+        }
+    );
+
     it('omits HTTP media URLs regardless of scheme case and preserves local files', async () => {
         const manager = new LibraryManager(
             new FileLibraryStorage('test/data/libraries')
