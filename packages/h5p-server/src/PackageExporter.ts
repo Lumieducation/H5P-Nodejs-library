@@ -50,7 +50,8 @@ async function writeZip(
             destination.destroy(error);
         } else {
             // The caller still owns a writable response when setup rejects.
-            stopWatchingDestination();
+            // destroy(error) can still emit its error on the next tick.
+            if (!destination.destroyed) stopWatchingDestination();
             rejectSetup(error);
         }
     }
@@ -87,10 +88,20 @@ async function writeZip(
     // Stop before opening any more files, including in other libraries.
     function throwIfAborted(): void {
         if (failure) throw failure;
+        // destroy() is synchronous, but finished() observes the close later.
+        if (destination.destroyed && !destination.writableFinished) {
+            throw (
+                destination.errored ??
+                Object.assign(new Error('Premature close'), {
+                    code: 'ERR_STREAM_PREMATURE_CLOSE'
+                })
+            );
+        }
     }
 
     try {
         await Promise.race([populate({ add, throwIfAborted }), setupFailure]);
+        throwIfAborted();
         zip.end();
         throwIfAborted();
         handedOff = true;
@@ -185,6 +196,7 @@ export default class PackageExporter {
         await writeZip(outputStream, async (entries) => {
             entries.add(contentStream, 'content/content.json');
             entries.add(metadataStream, 'h5p.json');
+            entries.throwIfAborted();
             await this.addContentFiles(contentId, user, entries, substitutions);
             entries.throwIfAborted();
             await this.addLibraryFiles(metadata, entries);

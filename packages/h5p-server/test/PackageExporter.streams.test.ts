@@ -159,3 +159,34 @@ it.each(['content', 'library'] as const)(
         expect(open).not.toHaveBeenCalled();
     }
 );
+
+it.each([
+    ['content', undefined],
+    ['library', undefined],
+    ['content', new Error('destination failed')],
+    ['library', new Error('destination failed')]
+] as const)(
+    'stops before the %s reader when destroy(%s) precedes close',
+    async (location, cause) => {
+        const open = vi.fn(async () => Readable.from(['example']));
+        const output = new Writable({
+            write: (_data, _encoding, done) => done()
+        });
+        const exporter = createExporter(location, open, async () => {
+            output.destroy(cause);
+            return ['late.txt'];
+        });
+
+        const setup = exporter.createPackage('1', output, new User());
+        if (cause) {
+            await expect(setup).rejects.toBe(cause);
+        } else {
+            await expect(setup).rejects.toMatchObject({
+                code: 'ERR_STREAM_PREMATURE_CLOSE'
+            });
+        }
+        await setImmediate();
+        expect(open).not.toHaveBeenCalled();
+        expect(output.listenerCount('error')).toBe(0);
+    }
+);
