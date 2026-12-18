@@ -9,18 +9,18 @@ import User from './User';
 
 function createExporter(
     location: 'content' | 'library',
-    getFileStream: (filename: string) => Promise<Readable>
+    getFileStream: (filename: string) => Promise<Readable>,
+    listFiles: () => Promise<string[]> = async () => ['first.txt', 'second.txt']
 ) {
     const library = {
         machineName: 'H5P.Sample',
         majorVersion: 1,
         minorVersion: 0
     };
-    const files = ['first.txt', 'second.txt'];
     const manager = {
         getSemantics: async () => [],
         libraryStorage: { getLibrary: async () => ({}) },
-        listFiles: async () => (location === 'library' ? files : []),
+        listFiles: async () => (location === 'library' ? listFiles() : []),
         getFileStream: (_owner: unknown, filename: string) =>
             getFileStream(filename)
     } as unknown as LibraryManager;
@@ -31,7 +31,7 @@ function createExporter(
             mainLibrary: library.machineName,
             preloadedDependencies: [library]
         }),
-        listFiles: async () => (location === 'content' ? files : []),
+        listFiles: async () => (location === 'content' ? listFiles() : []),
         getFileStream: (_owner: unknown, filename: string) =>
             getFileStream(filename)
     } as unknown as IContentStorage;
@@ -131,3 +131,31 @@ it('keeps an opening failure on the setup promise', async () => {
     expect(output.destroyed).toBe(false);
     output.destroy();
 });
+
+it.each(['content', 'library'] as const)(
+    'does not open a %s file after cancellation during listing',
+    async (location) => {
+        let resume: (files: string[]) => void;
+        const listing = new Promise<string[]>((resolve) => {
+            resume = resolve;
+        });
+        const open = vi.fn(async () => Readable.from(['example']));
+        const output = new Writable({
+            write: (_data, _encoding, done) => done()
+        });
+        const exporter = createExporter(location, open, async () => {
+            output.destroy();
+            return listing;
+        });
+
+        await expect(
+            exporter.createPackage('1', output, new User())
+        ).rejects.toMatchObject({
+            code: 'ERR_STREAM_PREMATURE_CLOSE'
+        });
+        // The listing can resolve after the caller already saw the failure.
+        resume(['late.txt']);
+        await setImmediate();
+        expect(open).not.toHaveBeenCalled();
+    }
+);

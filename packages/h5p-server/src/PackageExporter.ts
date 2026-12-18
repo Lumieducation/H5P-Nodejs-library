@@ -20,12 +20,15 @@ import { generalizedSanitizeFilename } from './implementation/utils';
 import { LaissezFairePermissionSystem } from './implementation/LaissezFairePermissionSystem';
 
 const log = new Logger('PackageExporter');
-type AddEntry = (stream: Readable, filename: string) => void;
+interface ZipEntries {
+    add(stream: Readable, filename: string): void;
+    throwIfAborted(): void;
+}
 
 /** Queue ZIP entries and leave successful output completion to the caller. */
 async function writeZip(
     destination: Writable,
-    populate: (add: AddEntry) => Promise<void>
+    populate: (entries: ZipEntries) => Promise<void>
 ): Promise<void> {
     const zip = new yazl.ZipFile();
     const output = zip.outputStream as Readable;
@@ -80,10 +83,16 @@ async function writeZip(
         zip.addReadStream(stream, filename);
     }
 
-    try {
-        await Promise.race([populate(add), setupFailure]);
-        zip.end();
+    // A pending listing can finish after setupFailure has won the race.
+    // Stop before opening any more files, including in other libraries.
+    function throwIfAborted(): void {
         if (failure) throw failure;
+    }
+
+    try {
+        await Promise.race([populate({ add, throwIfAborted }), setupFailure]);
+        zip.end();
+        throwIfAborted();
         handedOff = true;
     } catch (error) {
         abort(error);
@@ -173,11 +182,12 @@ export default class PackageExporter {
         );
 
         const contentStream = await this.createContentFileStream(parameters);
-        await writeZip(outputStream, async (add) => {
-            add(contentStream, 'content/content.json');
-            add(metadataStream, 'h5p.json');
-            await this.addContentFiles(contentId, user, add, substitutions);
-            await this.addLibraryFiles(metadata, add);
+        await writeZip(outputStream, async (entries) => {
+            entries.add(contentStream, 'content/content.json');
+            entries.add(metadataStream, 'h5p.json');
+            await this.addContentFiles(contentId, user, entries, substitutions);
+            entries.throwIfAborted();
+            await this.addLibraryFiles(metadata, entries);
         });
     }
 
@@ -186,7 +196,7 @@ export default class PackageExporter {
      * include content.json!
      * @param contentId the contentId of the content
      * @param user the user who wants to export
-     * @param add queues a readable file in the archive
+     * @param entries queues readable files while the archive is active
      * @param pathSubstitutions list of unix (!) paths to files whose paths were
      * changed in the parameters; this means the paths in the zip file must
      * be changed accordingly
@@ -194,7 +204,7 @@ export default class PackageExporter {
     private async addContentFiles(
         contentId: ContentId,
         user: IUser,
-        add: AddEntry,
+        entries: ZipEntries,
         pathSubstitutions: { [oldPath: string]: string }
     ): Promise<void> {
         log.info(`adding content files to ${contentId}`);
@@ -204,7 +214,8 @@ export default class PackageExporter {
         );
 
         for (const contentFile of contentFiles) {
-            add(
+            entries.throwIfAborted();
+            entries.add(
                 await this.contentStorage.getFileStream(
                     contentId,
                     contentFile,
@@ -224,7 +235,7 @@ export default class PackageExporter {
      */
     private async addLibraryFiles(
         metadata: IContentMetadata,
-        add: AddEntry
+        entries: ZipEntries
     ): Promise<void> {
         log.info(`adding library files`);
         {
@@ -239,15 +250,18 @@ export default class PackageExporter {
             );
 
             if (this.libraryManager.libraryStorage?.listAddons) {
+                entries.throwIfAborted();
                 const addOns =
                     await this.libraryManager.libraryStorage.listAddons();
                 dependencies = [...dependencies, ...addOns];
             }
 
             for (const dependency of dependencies) {
+                entries.throwIfAborted();
                 const files = await this.libraryManager.listFiles(dependency);
                 for (const file of files) {
-                    add(
+                    entries.throwIfAborted();
+                    entries.add(
                         await this.libraryManager.getFileStream(
                             dependency,
                             file
