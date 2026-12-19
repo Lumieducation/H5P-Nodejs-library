@@ -3,6 +3,14 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.11](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.10...v11.0.11) (2026-12-19)
+
+### Bug Fixes
+
+- **express:** keep localized error details out of debug logs ([#4733](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4733)) ([a0ed121](https://github.com/Lumieducation/H5P-Nodejs-library/commit/a0ed1216f85677befed68fc347b6031059e1b499))
+- **h5p-express:** reject completion requests without a valid content ID ([#4749](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4749)) ([6ce72ca](https://github.com/Lumieducation/H5P-Nodejs-library/commit/6ce72cab0268b82e4cb9021fb70399ac150696e7))
+- **h5p-express:** reject user state saves with missing data ([#4750](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4750)) ([b954368](https://github.com/Lumieducation/H5P-Nodejs-library/commit/b954368fae5e859832181f9d0fbd541980da7f92))
+
 ## [11.0.10](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.9...v11.0.10) (2026-12-10)
 
 ### Bug Fixes

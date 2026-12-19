@@ -3,6 +3,26 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.11](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.10...v11.0.11) (2026-12-19)
+
+### Bug Fixes
+
+- **deps:** update dependency mongodb to v7.9.0 [security] ([#4724](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4724)) ([74cc657](https://github.com/Lumieducation/H5P-Nodejs-library/commit/74cc65749724ee6c9eee2b1a1f8cfb0e88051ed9))
+- **mongos3:** bound temporary file read and deletion logs ([#4742](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4742)) ([7cf1c08](https://github.com/Lumieducation/H5P-Nodejs-library/commit/7cf1c08137c17be64156b8b0f0a19ed2c60788f9))
+- **mongos3:** keep content file names out of read and removal logs ([#4741](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4741)) ([0f51b6d](https://github.com/Lumieducation/H5P-Nodejs-library/commit/0f51b6d0f91a2400cdb5c17fe2253ec7a83c5b6b))
+- **mongos3:** keep library file details out of upload diagnostics ([#4735](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4735)) ([23a488c](https://github.com/Lumieducation/H5P-Nodejs-library/commit/23a488cf51c9a1660e2d1d4825275cb86da2b78d))
+- **mongos3:** keep S3 batch delete keys and provider details out of logs ([#4743](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4743)) ([f2f0a71](https://github.com/Lumieducation/H5P-Nodejs-library/commit/f2f0a7138e50799ab15d30754c18e7a1ca065543))
+- **mongos3:** keep temporary keys out of upload diagnostics ([#4730](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4730)) ([ae583e9](https://github.com/Lumieducation/H5P-Nodejs-library/commit/ae583e98a072999de4d2a79fb92632b5a6608c25))
+- **mongos3:** omit learner identifiers from state read logs ([#4752](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4752)) ([71b042b](https://github.com/Lumieducation/H5P-Nodejs-library/commit/71b042b31dc022d323f8e775d495c21ecfb3856f))
+- **mongos3:** omit permanent filenames from upload diagnostics ([#4732](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4732)) ([4076dc0](https://github.com/Lumieducation/H5P-Nodejs-library/commit/4076dc0343f80752d47a4ad872ed254888df4e8e))
+- **mongos3:** omit rejected filenames from validation logs ([#4729](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4729)) ([4967579](https://github.com/Lumieducation/H5P-Nodejs-library/commit/4967579b1974cfbd956271a7390431dde9b409fe))
+- **mongos3:** preserve content upload key length validation ([#4739](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4739)) ([50f6375](https://github.com/Lumieducation/H5P-Nodejs-library/commit/50f6375a01bba56bf29d8942ed11e2a5cf81bae8))
+- **mongos3:** preserve metadata when S3 rejects individual deletions ([#4746](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4746)) ([100e6c8](https://github.com/Lumieducation/H5P-Nodejs-library/commit/100e6c8a7a158d8247f8b49ec4f833b2b46a5637))
+- **mongos3:** preserve the storage status on permanent uploads ([#4723](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4723)) ([344264b](https://github.com/Lumieducation/H5P-Nodejs-library/commit/344264be414ab9bcf3317cba0c46f4461931ed7b))
+- **mongos3:** require a complete file listing before deleting content ([#4744](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4744)) ([3c7b939](https://github.com/Lumieducation/H5P-Nodejs-library/commit/3c7b9394ea69211425cd0cb71c1fc4f6a353187c))
+- **mongos3:** reset custom filename checks for each validation ([#4738](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4738)) ([baf3cb1](https://github.com/Lumieducation/H5P-Nodejs-library/commit/baf3cb132fcd65ed9816422d9cd4536e8c9e667b))
+- **mongos3:** verify all library files before deleting metadata ([#4745](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4745)) ([3d451c6](https://github.com/Lumieducation/H5P-Nodejs-library/commit/3d451c6ff5efb6a5e17cf65d71b0b2df79c38766))
+
 ## [11.0.10](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.9...v11.0.10) (2026-12-10)
 
 ### Bug Fixes

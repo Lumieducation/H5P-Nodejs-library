@@ -3,6 +3,47 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.11](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.10...v11.0.11) (2026-12-19)
+
+### Bug Fixes
+
+- **deps:** update dependency bootstrap to v5.3.9 ([#4728](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4728)) ([6a9bb7f](https://github.com/Lumieducation/H5P-Nodejs-library/commit/6a9bb7f7d9cfbb49b6a09c1c1b6b05710f608735))
+- **deps:** update dependency mongodb to v7.9.0 [security] ([#4724](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4724)) ([74cc657](https://github.com/Lumieducation/H5P-Nodejs-library/commit/74cc65749724ee6c9eee2b1a1f8cfb0e88051ed9))
+- **express:** keep localized error details out of debug logs ([#4733](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4733)) ([a0ed121](https://github.com/Lumieducation/H5P-Nodejs-library/commit/a0ed1216f85677befed68fc347b6031059e1b499))
+- **h5p-express:** reject completion requests without a valid content ID ([#4749](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4749)) ([6ce72ca](https://github.com/Lumieducation/H5P-Nodejs-library/commit/6ce72cab0268b82e4cb9021fb70399ac150696e7))
+- **h5p-express:** reject user state saves with missing data ([#4750](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4750)) ([b954368](https://github.com/Lumieducation/H5P-Nodejs-library/commit/b954368fae5e859832181f9d0fbd541980da7f92))
+- **h5p-server:** distinguish failed library checks from missing metadata ([#4747](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4747)) ([9d713ae](https://github.com/Lumieducation/H5P-Nodejs-library/commit/9d713ae74ecc7c4682fd9acbf7f1046f560262ee))
+- **h5p-server:** isolate patch checks from sibling installs ([#4757](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4757)) ([1ed92a1](https://github.com/Lumieducation/H5P-Nodejs-library/commit/1ed92a13bef51340e22ccd2fe8325d2d7f9124c6))
+- **h5p-server:** keep learner identifiers out of state diagnostics ([#4751](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4751)) ([2368f9f](https://github.com/Lumieducation/H5P-Nodejs-library/commit/2368f9f1295ea71499158ad4c154d1423b61a901))
+- **h5p-server:** keep staged media paths relative when filtering erases a directory ([#4760](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4760)) ([c3d2ffe](https://github.com/Lumieducation/H5P-Nodejs-library/commit/c3d2ffee0f061a49ea368ddcb9b9617decb5b160))
+- **h5p-server:** localize Mongo library storage errors ([#4736](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4736)) ([9d63f0b](https://github.com/Lumieducation/H5P-Nodejs-library/commit/9d63f0b9879dfe8b7640cd50d5640303103b0473))
+- **h5p-server:** preload learner state under the correct subcontent ID ([#4753](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4753)) ([a55091f](https://github.com/Lumieducation/H5P-Nodejs-library/commit/a55091f2285aad984472ffa5c6c530d0b9453c93))
+- **h5p-server:** reject duplicate filesystem library installs before writing ([#4748](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4748)) ([046d597](https://github.com/Lumieducation/H5P-Nodejs-library/commit/046d597eb2d3ff7533ed40c85167ce156641c034))
+- **h5p-server:** reject media references to package directories ([#4734](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4734)) ([0c6f635](https://github.com/Lumieducation/H5P-Nodejs-library/commit/0c6f635691af6b7bbd0b797decf6363ee263cb45))
+- **h5p-server:** reject non-object content parameters before installation ([#4759](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4759)) ([ed595d8](https://github.com/Lumieducation/H5P-Nodejs-library/commit/ed595d840d5c5817652e6af0f5113208f2fc32cf))
+- **h5p-server:** reject non-string media paths before URL checks ([#4756](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4756)) ([6c62a04](https://github.com/Lumieducation/H5P-Nodejs-library/commit/6c62a0455621fe88f30b5402b1fc677024b51800))
+- **h5p-server:** reject populated list items without a required library ([#4762](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4762)) ([5407dc2](https://github.com/Lumieducation/H5P-Nodejs-library/commit/5407dc213d2bc3e373d67ff3a862f03e2281a12b))
+- **h5p-server:** report each missing package dependency once ([#4754](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4754)) ([b07a8d5](https://github.com/Lumieducation/H5P-Nodejs-library/commit/b07a8d573dcbcbb3669a5b3d44ddd95099db3339))
+- **h5p-server:** stop opening files after ZIP cancellation ([#4758](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4758)) ([26e431d](https://github.com/Lumieducation/H5P-Nodejs-library/commit/26e431d7377899e11feaac7cb534959bdf8bb8b5))
+- **mongos3:** bound temporary file read and deletion logs ([#4742](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4742)) ([7cf1c08](https://github.com/Lumieducation/H5P-Nodejs-library/commit/7cf1c08137c17be64156b8b0f0a19ed2c60788f9))
+- **mongos3:** keep content file names out of read and removal logs ([#4741](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4741)) ([0f51b6d](https://github.com/Lumieducation/H5P-Nodejs-library/commit/0f51b6d0f91a2400cdb5c17fe2253ec7a83c5b6b))
+- **mongos3:** keep library file details out of upload diagnostics ([#4735](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4735)) ([23a488c](https://github.com/Lumieducation/H5P-Nodejs-library/commit/23a488cf51c9a1660e2d1d4825275cb86da2b78d))
+- **mongos3:** keep S3 batch delete keys and provider details out of logs ([#4743](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4743)) ([f2f0a71](https://github.com/Lumieducation/H5P-Nodejs-library/commit/f2f0a7138e50799ab15d30754c18e7a1ca065543))
+- **mongos3:** keep temporary keys out of upload diagnostics ([#4730](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4730)) ([ae583e9](https://github.com/Lumieducation/H5P-Nodejs-library/commit/ae583e98a072999de4d2a79fb92632b5a6608c25))
+- **mongos3:** omit learner identifiers from state read logs ([#4752](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4752)) ([71b042b](https://github.com/Lumieducation/H5P-Nodejs-library/commit/71b042b31dc022d323f8e775d495c21ecfb3856f))
+- **mongos3:** omit permanent filenames from upload diagnostics ([#4732](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4732)) ([4076dc0](https://github.com/Lumieducation/H5P-Nodejs-library/commit/4076dc0343f80752d47a4ad872ed254888df4e8e))
+- **mongos3:** omit rejected filenames from validation logs ([#4729](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4729)) ([4967579](https://github.com/Lumieducation/H5P-Nodejs-library/commit/4967579b1974cfbd956271a7390431dde9b409fe))
+- **mongos3:** preserve content upload key length validation ([#4739](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4739)) ([50f6375](https://github.com/Lumieducation/H5P-Nodejs-library/commit/50f6375a01bba56bf29d8942ed11e2a5cf81bae8))
+- **mongos3:** preserve metadata when S3 rejects individual deletions ([#4746](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4746)) ([100e6c8](https://github.com/Lumieducation/H5P-Nodejs-library/commit/100e6c8a7a158d8247f8b49ec4f833b2b46a5637))
+- **mongos3:** preserve the storage status on permanent uploads ([#4723](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4723)) ([344264b](https://github.com/Lumieducation/H5P-Nodejs-library/commit/344264be414ab9bcf3317cba0c46f4461931ed7b))
+- **mongos3:** require a complete file listing before deleting content ([#4744](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4744)) ([3c7b939](https://github.com/Lumieducation/H5P-Nodejs-library/commit/3c7b9394ea69211425cd0cb71c1fc4f6a353187c))
+- **mongos3:** reset custom filename checks for each validation ([#4738](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4738)) ([baf3cb1](https://github.com/Lumieducation/H5P-Nodejs-library/commit/baf3cb132fcd65ed9816422d9cd4536e8c9e667b))
+- **mongos3:** verify all library files before deleting metadata ([#4745](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4745)) ([3d451c6](https://github.com/Lumieducation/H5P-Nodejs-library/commit/3d451c6ff5efb6a5e17cf65d71b0b2df79c38766))
+- **server:** classify truncated DEFLATE package entries ([#4722](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4722)) ([a449959](https://github.com/Lumieducation/H5P-Nodejs-library/commit/a449959774d0f855db3c085ec653278361e09bcb))
+- **server:** keep read-only state timers within the browser delay limit ([#4740](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4740)) ([2ef69e7](https://github.com/Lumieducation/H5P-Nodejs-library/commit/2ef69e78d17d5c46d9d15803a1b664c2eb3fadcf))
+- **server:** recognize HTTP media schemes regardless of case ([#4725](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4725)) ([0b8a67f](https://github.com/Lumieducation/H5P-Nodejs-library/commit/0b8a67f000ef913636278964ea76e600bb1016aa))
+- **webcomponents:** keep reload guidance for an absent editor ([#4731](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4731)) ([6a0c7cf](https://github.com/Lumieducation/H5P-Nodejs-library/commit/6a0c7cfc6e12c523d9f5746c1a29237415515c57))
+
 ## [11.0.10](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.9...v11.0.10) (2026-12-10)
 
 ### Bug Fixes

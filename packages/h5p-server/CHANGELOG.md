@@ -3,6 +3,27 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.11](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.10...v11.0.11) (2026-12-19)
+
+### Bug Fixes
+
+- **h5p-server:** distinguish failed library checks from missing metadata ([#4747](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4747)) ([9d713ae](https://github.com/Lumieducation/H5P-Nodejs-library/commit/9d713ae74ecc7c4682fd9acbf7f1046f560262ee))
+- **h5p-server:** isolate patch checks from sibling installs ([#4757](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4757)) ([1ed92a1](https://github.com/Lumieducation/H5P-Nodejs-library/commit/1ed92a13bef51340e22ccd2fe8325d2d7f9124c6))
+- **h5p-server:** keep learner identifiers out of state diagnostics ([#4751](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4751)) ([2368f9f](https://github.com/Lumieducation/H5P-Nodejs-library/commit/2368f9f1295ea71499158ad4c154d1423b61a901))
+- **h5p-server:** keep staged media paths relative when filtering erases a directory ([#4760](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4760)) ([c3d2ffe](https://github.com/Lumieducation/H5P-Nodejs-library/commit/c3d2ffee0f061a49ea368ddcb9b9617decb5b160))
+- **h5p-server:** localize Mongo library storage errors ([#4736](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4736)) ([9d63f0b](https://github.com/Lumieducation/H5P-Nodejs-library/commit/9d63f0b9879dfe8b7640cd50d5640303103b0473))
+- **h5p-server:** preload learner state under the correct subcontent ID ([#4753](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4753)) ([a55091f](https://github.com/Lumieducation/H5P-Nodejs-library/commit/a55091f2285aad984472ffa5c6c530d0b9453c93))
+- **h5p-server:** reject duplicate filesystem library installs before writing ([#4748](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4748)) ([046d597](https://github.com/Lumieducation/H5P-Nodejs-library/commit/046d597eb2d3ff7533ed40c85167ce156641c034))
+- **h5p-server:** reject media references to package directories ([#4734](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4734)) ([0c6f635](https://github.com/Lumieducation/H5P-Nodejs-library/commit/0c6f635691af6b7bbd0b797decf6363ee263cb45))
+- **h5p-server:** reject non-object content parameters before installation ([#4759](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4759)) ([ed595d8](https://github.com/Lumieducation/H5P-Nodejs-library/commit/ed595d840d5c5817652e6af0f5113208f2fc32cf))
+- **h5p-server:** reject non-string media paths before URL checks ([#4756](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4756)) ([6c62a04](https://github.com/Lumieducation/H5P-Nodejs-library/commit/6c62a0455621fe88f30b5402b1fc677024b51800))
+- **h5p-server:** reject populated list items without a required library ([#4762](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4762)) ([5407dc2](https://github.com/Lumieducation/H5P-Nodejs-library/commit/5407dc213d2bc3e373d67ff3a862f03e2281a12b))
+- **h5p-server:** report each missing package dependency once ([#4754](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4754)) ([b07a8d5](https://github.com/Lumieducation/H5P-Nodejs-library/commit/b07a8d573dcbcbb3669a5b3d44ddd95099db3339))
+- **h5p-server:** stop opening files after ZIP cancellation ([#4758](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4758)) ([26e431d](https://github.com/Lumieducation/H5P-Nodejs-library/commit/26e431d7377899e11feaac7cb534959bdf8bb8b5))
+- **server:** classify truncated DEFLATE package entries ([#4722](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4722)) ([a449959](https://github.com/Lumieducation/H5P-Nodejs-library/commit/a449959774d0f855db3c085ec653278361e09bcb))
+- **server:** keep read-only state timers within the browser delay limit ([#4740](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4740)) ([2ef69e7](https://github.com/Lumieducation/H5P-Nodejs-library/commit/2ef69e78d17d5c46d9d15803a1b664c2eb3fadcf))
+- **server:** recognize HTTP media schemes regardless of case ([#4725](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4725)) ([0b8a67f](https://github.com/Lumieducation/H5P-Nodejs-library/commit/0b8a67f000ef913636278964ea76e600bb1016aa))
+
 ## [11.0.10](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.9...v11.0.10) (2026-12-10)
 
 ### Bug Fixes

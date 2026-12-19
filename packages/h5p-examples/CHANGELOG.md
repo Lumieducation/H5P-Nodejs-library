@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.11](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.10...v11.0.11) (2026-12-19)
+
+### Bug Fixes
+
+- **deps:** update dependency mongodb to v7.9.0 [security] ([#4724](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4724)) ([74cc657](https://github.com/Lumieducation/H5P-Nodejs-library/commit/74cc65749724ee6c9eee2b1a1f8cfb0e88051ed9))
+- **h5p-server:** localize Mongo library storage errors ([#4736](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4736)) ([9d63f0b](https://github.com/Lumieducation/H5P-Nodejs-library/commit/9d63f0b9879dfe8b7640cd50d5640303103b0473))
+
 ## [11.0.10](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.9...v11.0.10) (2026-12-10)
 
 **Note:** Version bump only for package @lumieducation/h5p-examples
