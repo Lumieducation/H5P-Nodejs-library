@@ -268,8 +268,15 @@ export default class PackageExporter {
                 dependencies = [...dependencies, ...addOns];
             }
 
+            // Installed addons can also be declared content dependencies.
+            const exportedLibraries = new Set<string>();
             for (const dependency of dependencies) {
                 entries.throwIfAborted();
+                const directory = LibraryName.toUberName(dependency);
+                if (exportedLibraries.has(directory)) {
+                    continue;
+                }
+                exportedLibraries.add(directory);
                 const files = await this.libraryManager.listFiles(dependency);
                 for (const file of files) {
                     entries.throwIfAborted();
@@ -278,7 +285,7 @@ export default class PackageExporter {
                             dependency,
                             file
                         ),
-                        `${LibraryName.toUberName(dependency)}/${file}`
+                        `${directory}/${file}`
                     );
                 }
             }

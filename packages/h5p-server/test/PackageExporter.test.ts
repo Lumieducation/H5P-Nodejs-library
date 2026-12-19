@@ -1,5 +1,6 @@
 import * as path from 'path';
 import { Readable } from 'stream';
+import { finished } from 'stream/promises';
 import { withDir, withFile } from 'tmp-promise';
 import yauzl from 'yauzl-promise';
 import { mkdir } from 'fs/promises';
@@ -10,6 +11,7 @@ import H5PConfig from '../src/implementation/H5PConfig';
 import FileContentStorage from '../src/implementation/fs/FileContentStorage';
 import FileLibraryStorage from '../src/implementation/fs/FileLibraryStorage';
 import LibraryManager from '../src/LibraryManager';
+import LibraryName from '../src/LibraryName';
 import PackageExporter from '../src/PackageExporter';
 import PackageImporter from '../src/PackageImporter';
 import ContentStorer from '../src/ContentStorer';
@@ -121,7 +123,7 @@ describe('PackageExporter', () => {
         );
     });
 
-    it('includes installed addons in the exported package', async () => {
+    it.each([false, true])('packs addon once (listed: %s)', async (listed) => {
         await withDir(
             async ({ path: tmpDirPath }) => {
                 const contentDir = path.join(tmpDirPath, 'content');
@@ -155,8 +157,6 @@ describe('PackageExporter', () => {
                     )
                 ).id;
 
-                // Install an addon library that is not a dependency of the
-                // content but should still be included in the export.
                 const addonLibrary = await libraryStorage.addLibrary(
                     {
                         machineName: 'H5P.TestAddon',
@@ -185,6 +185,20 @@ describe('PackageExporter', () => {
                     addonFileStream
                 );
 
+                if (listed) {
+                    const metadata =
+                        await contentStorage.getMetadata(contentId);
+                    metadata.preloadedDependencies.push(
+                        LibraryName.fromUberName('H5P.TestAddon-1.0')
+                    );
+                    await contentStorage.addContent(
+                        metadata,
+                        await contentStorage.getParameters(contentId),
+                        user,
+                        contentId
+                    );
+                }
+
                 const packageExporter = new PackageExporter(
                     libraryManager,
                     contentStorage,
@@ -199,20 +213,20 @@ describe('PackageExporter', () => {
                             writeStream,
                             user
                         );
-                        await new Promise<void>((resolve) => {
-                            writeStream.on('close', async () => {
-                                const zipFile = await yauzl.open(
-                                    fileResult.path
-                                );
-                                const entries = (
-                                    await zipFile.readEntries()
-                                ).map((e) => e.filename);
-                                expect(entries).toContain(
-                                    'H5P.TestAddon-1.0/addon.js'
-                                );
-                                resolve();
-                            });
-                        });
+                        await finished(writeStream);
+                        const zipFile = await yauzl.open(fileResult.path);
+                        try {
+                            const entries = await zipFile.readEntries();
+                            expect(
+                                entries.filter(
+                                    (e) =>
+                                        e.filename ===
+                                        'H5P.TestAddon-1.0/addon.js'
+                                )
+                            ).toHaveLength(1);
+                        } finally {
+                            await zipFile.close();
+                        }
                     },
                     { postfix: '.h5p', keep: false }
                 );
