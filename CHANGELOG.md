@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.12](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.11...v11.0.12) (2026-12-19)
+
+### Bug Fixes
+
+- **h5p-server:** export each add-on library only once ([#4764](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4764)) ([59db6f9](https://github.com/Lumieducation/H5P-Nodejs-library/commit/59db6f9d75616c1a2aef9bc90ee501012c2c8d67))
+
 ## [11.0.11](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.10...v11.0.11) (2026-12-19)
 
 ### Bug Fixes
