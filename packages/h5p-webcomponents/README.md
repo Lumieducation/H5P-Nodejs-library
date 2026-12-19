@@ -117,19 +117,33 @@ conditions have been fulfilled (in any order):
 You can change the value of `content-id` and it will discard the old content and
 display the new one. You can also safely remove the component from the DOM.
 
-When you remove the player from the DOM, its content stops and no longer saves
-the user state. If you add the player back, it calls `loadContentCallback` again
-and shows the content anew. Moving the player to another parent keeps content
-embedded in a div running. Content embedded in an iframe is loaded again,
-because browsers discard the document of an iframe that is moved (unless you
-move it with `Element.moveBefore`). Several players can show the same content at
-the same time, and `loadContentCallback` may return the same (cached) player
-model more than once.
-
 If you want to use the editor to create new content, you can set the
 `content-id` to the string `new`. **Caution: If the newly created content is
 saved later, then its `contentId` will be `undefined` in
 `saveContententCallback`, not `new`!**
+
+### Removing, moving and re-rendering the player
+
+- When you remove the player from the DOM, or when it starts rendering other
+  content (e.g. because you changed `content-id` or `loadContentCallback`), its
+  current content saves the user state it hasn't saved yet and then stops: it
+  no longer saves the user state.
+- If your application deletes the user state on the server (e.g. a "start over"
+  button), remove the player first, then delete the state and add the player
+  back. If you delete the state while the content is shown, the content may
+  save its last state again when it stops.
+- If you add a removed player back, it calls `loadContentCallback` again and
+  shows the content anew. A player that isn't in the DOM doesn't load content.
+- Moving the player to another parent in a single step (e.g. with `appendChild`)
+  keeps content embedded in a div running. Browsers discard the document of an
+  iframe that is moved (unless you move it with `Element.moveBefore`), though:
+  the player loads content embedded in an iframe again, and iframes inside the
+  content (e.g. YouTube videos) are reloaded.
+- `loadContentCallback` may return the same (cached) player model more than
+  once: the player doesn't change it.
+- Several players can show the same content at the same time. H5P keeps one
+  user state per content and user, though, so these players overwrite each
+  other's state, and each player relays the xAPI events of all of them.
 
 ## Saving content in the editor
 
@@ -295,7 +309,8 @@ This property is the object found in H5P.instances for the contentId of the
 object. Contains things like the parameters of the content, its metadata and
 structures created by the content type's JavaScript.
 
-**The object is only available after the `initialized` event was fired.
+**The object is only available after the `initialized` event was fired. It is
+undefined again once the player is removed or starts rendering other content.
 Important: This object is only partially typed and there are more properties
 and methods on it!**
 
@@ -322,9 +337,10 @@ H5Pns.externalDispatcher.on('xAPI', myCallback);
 const dialog = new H5Pns.Dialog(...);
 ```
 
-**The property is only available after the `initialized` event was fired.
-Important: This object is only partially typed and there are more properties and
-methods on it!**
+**The property is only available after the `initialized` event was fired. It
+is undefined again once the player is removed or starts rendering other
+content. The same applies to the `h5pWindow` property. Important: This object is
+only partially typed and there are more properties and methods on it!**
 
 ### getCopyrightHtml
 

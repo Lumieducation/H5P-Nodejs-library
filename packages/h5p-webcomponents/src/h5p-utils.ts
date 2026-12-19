@@ -88,18 +88,60 @@ export function releaseContent(contentId: string, holder: object): void {
 }
 
 /**
+ * Saves the state of an instance the way h5p.js's autosave does, if the
+ * content type supports it and saving is enabled. h5p.js only sends the state
+ * if it differs from the one it saved last.
+ *
+ * It uses the H5P object of this window, not the one the instance runs in: the
+ * document of an iframe embed may already be discarded, e.g. when the player
+ * was moved.
+ */
+function saveCurrentState(instance: IH5PInstance): void {
+    if (
+        window.H5PIntegration?.saveFreq === false ||
+        typeof instance.getCurrentState !== 'function' ||
+        typeof window.H5P?.setUserData !== 'function'
+    ) {
+        return;
+    }
+    let state: unknown;
+    try {
+        state = instance.getCurrentState();
+    } catch (error) {
+        // The content may fail to compute its state once its DOM is gone. The
+        // state then stays as it was saved last.
+        console.warn(
+            `Could not get the state of content ${instance.contentId} to save it:`,
+            error
+        );
+        return;
+    }
+    if (state !== undefined) {
+        window.H5P.setUserData(instance.contentId, 'state', state, {
+            deleteOnChange: true
+        });
+    }
+}
+
+/**
  * Stops an H5P instance from saving its user state and removes it from the
- * list of running instances.
+ * list of running instances, after saving the state it hasn't saved yet.
  *
  * h5p.js saves the state of every instance that implements getCurrentState on
- * a timer it never clears (H5PIntegration.saveFreq) and again on unload and
- * pagehide for every entry of H5P.instances. Removing the content's DOM
+ * a timer it never clears (H5PIntegration.saveFreq), and again on unload and
+ * pagehide for every entry of H5P.instances. Removing the DOM of div embeds
  * doesn't stop either, so a player that was removed or re-rendered keeps
  * posting the state it last had: it overwrites the state saved by a new player
  * of the same content, or state the host application deleted on purpose.
  *
  * h5p.js skips an instance whose getCurrentState returns undefined, so that is
- * what the retired instance reports from now on.
+ * what the retired instance reports from now on. Before that, the instance
+ * saves its current state once, as h5p.js would have on its next autosave
+ * (which runs a few seconds after the user made progress, so recent progress
+ * would otherwise be lost).
+ *
+ * Call it while the content's entry in H5PIntegration.contents still exists:
+ * h5p.js keeps the state it saved last there.
  * @param h5pObject the H5P object the instance runs in (the iframe's H5P
  * object for iframe embeds)
  * @param instance the instance to retire; nothing happens if undefined
@@ -111,6 +153,7 @@ export function retireInstance(
     if (!instance) {
         return;
     }
+    saveCurrentState(instance);
     instance.getCurrentState = (): undefined => undefined;
 
     const instances = h5pObject?.instances;

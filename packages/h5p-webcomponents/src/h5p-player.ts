@@ -301,7 +301,7 @@ export class H5PPlayerComponent extends HTMLElement {
         // Moving the component (e.g. appendChild to another parent) disconnects
         // and connects it again synchronously: the content must keep running
         // then. We only tear it down if the component is still disconnected
-        // once the current task is done.
+        // once the code that removed it is done (in a microtask).
         queueMicrotask(() => {
             if (!this.isConnected) {
                 this.tearDown();
@@ -392,6 +392,10 @@ export class H5PPlayerComponent extends HTMLElement {
      */
     public showCopyright(): void {
         const copyrightHtml = this.getCopyrightHtml();
+        if (!this.h5pObject) {
+            // getCopyrightHtml has reported that the content isn't shown.
+            return;
+        }
         const dialog = new this.h5pObject.Dialog(
             'copyrights',
             this.h5pObject.t('copyrightInformation'),
@@ -473,7 +477,15 @@ export class H5PPlayerComponent extends HTMLElement {
      */
     private retireCurrentInstance(): void {
         retireInstance(this.h5pObject, this.h5pInstance);
+        // An iframe embed that is still loading must not become this
+        // component's content once it has initialized.
+        window.H5P?.externalDispatcher?.off(
+            'initialized',
+            this.onContentInitialized
+        );
         this.h5pInstance = undefined;
+        this.h5pObject = undefined;
+        this.h5pWindow = undefined;
         this.iframeWindow = undefined;
     }
 
@@ -481,14 +493,14 @@ export class H5PPlayerComponent extends HTMLElement {
      * Keeps the content's entry in the global H5PIntegration object while this
      * component shows it, and gives up the one of the content it showed before.
      */
-    private holdContent(contentId: string): void {
+    private holdContentEntry(contentId: string): void {
         if (this.heldContentId === contentId) {
             return;
         }
         // Hold the new content first: giving up the previous one must not
         // remove an entry this component is about to use.
         holdContent(contentId, this);
-        this.releaseContent();
+        this.releaseContentEntry();
         this.heldContentId = contentId;
     }
 
@@ -497,7 +509,7 @@ export class H5PPlayerComponent extends HTMLElement {
      * H5PIntegration object. The entry is removed unless another player still
      * shows the content.
      */
-    private releaseContent(): void {
+    private releaseContentEntry(): void {
         if (this.heldContentId === undefined) {
             return;
         }
@@ -525,19 +537,13 @@ export class H5PPlayerComponent extends HTMLElement {
      */
     private tearDown(): void {
         this.retireCurrentInstance();
-        this.releaseContent();
+        this.releaseContentEntry();
         this.mustRenderOnConnect = true;
         if (this.resizeObserver) {
             this.resizeObserver.disconnect();
             this.resizeObserver = null;
         }
-        if (window.H5P?.externalDispatcher) {
-            window.H5P.externalDispatcher.off(
-                'initialized',
-                this.onContentInitialized
-            );
-            window.H5P.externalDispatcher.off('xAPI', this.onxAPI);
-        }
+        window.H5P?.externalDispatcher?.off('xAPI', this.onxAPI);
     }
 
     /**
@@ -550,10 +556,6 @@ export class H5PPlayerComponent extends HTMLElement {
         asUserId?: string,
         readOnlyState?: string
     ): Promise<void> {
-        if (!this.loadContentCallback) {
-            return;
-        }
-
         // Renders overlap when attributes change in quick succession, and the
         // component can be removed while a render waits for the server or for
         // scripts. Only the latest render of a connected component may touch
@@ -561,7 +563,21 @@ export class H5PPlayerComponent extends HTMLElement {
         // saving its user state with nothing left to stop it.
         this.renderId += 1;
         const renderId = this.renderId;
-        const isCurrent = (): boolean => {
+        if (!this.loadContentCallback) {
+            return;
+        }
+        if (!this.isConnected) {
+            // Loading the content now would be wasted: it is loaded when the
+            // component is added to the page.
+            this.mustRenderOnConnect = true;
+            return;
+        }
+        /**
+         * @returns true if no newer render has started and the component is
+         * still on the page. If it isn't, it is rendered when it is added
+         * back.
+         */
+        const isStillCurrent = (): boolean => {
             if (renderId !== this.renderId) {
                 return false;
             }
@@ -571,6 +587,12 @@ export class H5PPlayerComponent extends HTMLElement {
             }
             return true;
         };
+
+        // The content shown so far stops saving its user state right away, see
+        // retireInstance. The host application may have deleted that state
+        // before asking for this render, and the content must not save it
+        // again while the server sends the new player model.
+        this.retireCurrentInstance();
 
         // Get data from H5P server
         let playerModel: IPlayerModel;
@@ -582,22 +604,19 @@ export class H5PPlayerComponent extends HTMLElement {
                 readOnlyState === 'true'
             );
         } catch (error) {
-            if (!isCurrent()) {
+            if (!isStillCurrent()) {
                 return;
             }
-            this.retireCurrentInstance();
-            this.releaseContent();
+            this.releaseContentEntry();
+            window.H5P?.externalDispatcher?.off('xAPI', this.onxAPI);
+            this.playerModel = undefined;
             this.root.innerHTML = `<p>Error loading H5P content from server: ${error.message}</p>`;
             return;
         }
-        if (!isCurrent()) {
+        if (!isStillCurrent()) {
             return;
         }
         this.playerModel = playerModel;
-
-        // The content we're about to replace keeps saving its state unless we
-        // stop it, see retireInstance.
-        this.retireCurrentInstance();
 
         // Reset the component's DOM
         this.root.innerHTML = '';
@@ -612,7 +631,7 @@ export class H5PPlayerComponent extends HTMLElement {
         // We merge the H5P integration we received from the server with the one
         // that already exists in the window globally to allow for several H5P
         // content objects on a single page.
-        this.holdContent(playerModel.contentId);
+        this.holdContentEntry(playerModel.contentId);
         mergeH5PIntegration(playerModel.integration, playerModel.contentId);
 
         // The server has already told us which embed types are generally
@@ -636,7 +655,7 @@ export class H5PPlayerComponent extends HTMLElement {
                 document.getElementsByTagName('head')[0]
             );
         }
-        if (!isCurrent()) {
+        if (!isStillCurrent()) {
             return;
         }
         if (divMode) {
