@@ -1,8 +1,9 @@
 import type { IPlayerModel } from '@lumieducation/h5p-server';
 
 import {
+    holdContent,
     mergeH5PIntegration,
-    removeUnusedContent,
+    releaseContent,
     retireInstance
 } from './h5p-utils';
 import { addScripts, addStylesheets } from './dom-utils';
@@ -165,6 +166,17 @@ export class H5PPlayerComponent extends HTMLElement {
      * component wasn't on the page; it is rendered when the component is.
      */
     private mustRenderOnConnect = false;
+    /**
+     * The content whose entry in the global H5PIntegration object this
+     * component registered and still needs.
+     */
+    private heldContentId: string;
+    /**
+     * The window of the iframe H5P wrote the content into, for iframe embeds.
+     * Browsers replace the window, and so discard the content, when the iframe
+     * is moved in the DOM.
+     */
+    private iframeWindow: Window;
     private root: HTMLElement;
     private h5pInstanceInternal: IH5PInstance;
     private h5pObjectInternal: IH5P;
@@ -207,13 +219,12 @@ export class H5PPlayerComponent extends HTMLElement {
      */
     async attributeChangedCallback(
         name: string,
-        oldVal: any,
+        _oldVal: any,
         newVal: any
     ): Promise<void> {
+        // The content currently shown keeps running, and keeps its entry in
+        // H5PIntegration, until render replaces it.
         if (name === 'content-id') {
-            if (oldVal) {
-                removeUnusedContent(oldVal);
-            }
             await this.render(
                 newVal,
                 this.contextId,
@@ -221,9 +232,6 @@ export class H5PPlayerComponent extends HTMLElement {
                 this.readOnlyState
             );
         } else if (name === 'context-id') {
-            if (oldVal) {
-                removeUnusedContent(this.contentId);
-            }
             await this.render(
                 this.contentId,
                 newVal,
@@ -231,9 +239,6 @@ export class H5PPlayerComponent extends HTMLElement {
                 this.readOnlyState
             );
         } else if (name === 'as-user-id') {
-            if (oldVal) {
-                removeUnusedContent(this.contentId);
-            }
             await this.render(
                 this.contentId,
                 this.contextId,
@@ -241,9 +246,6 @@ export class H5PPlayerComponent extends HTMLElement {
                 this.readOnlyState
             );
         } else if (name === 'read-only-state') {
-            if (oldVal) {
-                removeUnusedContent(this.contentId);
-            }
             await this.render(
                 this.contentId,
                 this.contextId,
@@ -280,7 +282,8 @@ export class H5PPlayerComponent extends HTMLElement {
             this.resizeObserver.observe(this);
         }
 
-        if (this.mustRenderOnConnect) {
+        // Moving an iframe embed discards the content written into the iframe.
+        if (this.mustRenderOnConnect || this.hasLostIframeContent()) {
             this.mustRenderOnConnect = false;
             this.render(
                 this.contentId,
@@ -465,11 +468,55 @@ export class H5PPlayerComponent extends HTMLElement {
 
     /**
      * Stops the content currently displayed from saving its user state, as its
-     * DOM is about to go away. See retireInstance for why that is needed.
+     * DOM is about to go away, and forgets about it. See retireInstance for why
+     * that is needed.
      */
     private retireCurrentInstance(): void {
         retireInstance(this.h5pObject, this.h5pInstance);
         this.h5pInstance = undefined;
+        this.iframeWindow = undefined;
+    }
+
+    /**
+     * Keeps the content's entry in the global H5PIntegration object while this
+     * component shows it, and gives up the one of the content it showed before.
+     */
+    private holdContent(contentId: string): void {
+        if (this.heldContentId === contentId) {
+            return;
+        }
+        // Hold the new content first: giving up the previous one must not
+        // remove an entry this component is about to use.
+        holdContent(contentId, this);
+        this.releaseContent();
+        this.heldContentId = contentId;
+    }
+
+    /**
+     * Gives up the entry of the content this component showed in the global
+     * H5PIntegration object. The entry is removed unless another player still
+     * shows the content.
+     */
+    private releaseContent(): void {
+        if (this.heldContentId === undefined) {
+            return;
+        }
+        releaseContent(this.heldContentId, this);
+        this.heldContentId = undefined;
+    }
+
+    /**
+     * @returns true if the component shows an iframe embed whose content the
+     * browser discarded, which happens when the iframe is moved in the DOM.
+     * Element.moveBefore keeps it, though.
+     */
+    private hasLostIframeContent(): boolean {
+        if (!this.iframeWindow) {
+            return false;
+        }
+        const iframe =
+            this.root?.querySelector<HTMLIFrameElement>('iframe.h5p-iframe');
+        return iframe?.contentWindow !== this.iframeWindow;
     }
 
     /**
@@ -478,10 +525,8 @@ export class H5PPlayerComponent extends HTMLElement {
      */
     private tearDown(): void {
         this.retireCurrentInstance();
+        this.releaseContent();
         this.mustRenderOnConnect = true;
-        if (this.contentId) {
-            removeUnusedContent(this.contentId);
-        }
         if (this.resizeObserver) {
             this.resizeObserver.disconnect();
             this.resizeObserver = null;
@@ -541,6 +586,7 @@ export class H5PPlayerComponent extends HTMLElement {
                 return;
             }
             this.retireCurrentInstance();
+            this.releaseContent();
             this.root.innerHTML = `<p>Error loading H5P content from server: ${error.message}</p>`;
             return;
         }
@@ -566,6 +612,7 @@ export class H5PPlayerComponent extends HTMLElement {
         // We merge the H5P integration we received from the server with the one
         // that already exists in the window globally to allow for several H5P
         // content objects on a single page.
+        this.holdContent(playerModel.contentId);
         mergeH5PIntegration(playerModel.integration, playerModel.contentId);
 
         // The server has already told us which embed types are generally
@@ -620,6 +667,11 @@ export class H5PPlayerComponent extends HTMLElement {
 
         if (!divMode) {
             window.H5P.init(this.root);
+            // h5p.js has written the content into this window.
+            this.iframeWindow =
+                this.root.querySelector<HTMLIFrameElement>(
+                    'iframe.h5p-iframe'
+                )?.contentWindow;
             return;
         }
 

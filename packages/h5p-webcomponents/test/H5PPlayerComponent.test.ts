@@ -20,11 +20,23 @@ function instance(contentId: string, state: unknown): IH5PInstance {
     };
 }
 
-function playerModel(contentId: string): IPlayerModel {
+function playerModel(
+    contentId: string,
+    embedType: 'div' | 'iframe' = 'div'
+): IPlayerModel {
     return {
         contentId,
-        embedTypes: ['div'],
-        integration: { contents: { [`cid-${contentId}`]: {} } },
+        embedTypes: [embedType],
+        integration: {
+            core: { scripts: [], styles: [] },
+            contents: {
+                [`cid-${contentId}`]: {
+                    jsonContent: '{}',
+                    scripts: [],
+                    styles: []
+                }
+            }
+        },
         scripts: [],
         styles: []
     } as unknown as IPlayerModel;
@@ -32,13 +44,47 @@ function playerModel(contentId: string): IPlayerModel {
 
 /**
  * Stands in for H5P.init with div embeds: creates an instance for each content
- * element in the root, synchronously, like h5p.js does.
+ * element in the root that isn't initialized yet, synchronously, like h5p.js
+ * does. Like h5p.js, it skips content that has no entry in
+ * H5PIntegration.contents.
  */
 function initDivContent(root: HTMLElement): void {
-    root.querySelectorAll<HTMLElement>('.h5p-content').forEach((element) => {
-        window.H5P.instances.push(
-            instance(element.dataset.contentId, { answers: [0] })
+    root.querySelectorAll<HTMLElement>(
+        '.h5p-content:not(.h5p-initialized)'
+    ).forEach((element) => {
+        element.classList.add('h5p-initialized');
+        const { contentId } = element.dataset;
+        if (!window.H5PIntegration?.contents?.[`cid-${contentId}`]) {
+            return;
+        }
+        window.H5P.instances.push(instance(contentId, { answers: [0] }));
+    });
+}
+
+/**
+ * Stands in for H5P.init with iframe embeds: like h5p.js, it writes the
+ * document of each iframe in the root that isn't initialized yet. The H5P core
+ * inside the iframe then creates the instance and signals it on the parent's
+ * externalDispatcher once its scripts are loaded, which happens later.
+ */
+function initIframeContent(root: HTMLElement): void {
+    root.querySelectorAll<HTMLIFrameElement>(
+        'iframe.h5p-iframe:not(.h5p-initialized)'
+    ).forEach((iframe) => {
+        iframe.classList.add('h5p-initialized');
+        const { contentId } = iframe.dataset;
+        iframe.contentDocument.open();
+        iframe.contentDocument.write(
+            `<div class="h5p-content" data-content-id="${contentId}"></div>`
         );
+        iframe.contentDocument.close();
+        const iframeWindow = iframe.contentWindow as any;
+        setTimeout(() => {
+            iframeWindow.H5P = {
+                instances: [instance(contentId, { answers: [0] })]
+            };
+            window.H5P.externalDispatcher.trigger('initialized');
+        });
     });
 }
 
@@ -80,10 +126,25 @@ describe('H5PPlayerComponent', () => {
     });
 
     beforeEach(() => {
+        delete window.H5PIntegration;
+        const listeners = new Map<string, Set<(event?: any) => void>>();
         window.H5P = {
             instances: [],
             init: vi.fn(),
-            externalDispatcher: { on: vi.fn(), off: vi.fn() }
+            externalDispatcher: {
+                on: vi.fn((name: string, listener: () => void) => {
+                    if (!listeners.has(name)) {
+                        listeners.set(name, new Set());
+                    }
+                    listeners.get(name).add(listener);
+                }),
+                off: vi.fn((name: string, listener: () => void) => {
+                    listeners.get(name)?.delete(listener);
+                }),
+                trigger: (name: string) => {
+                    listeners.get(name)?.forEach((listener) => listener());
+                }
+            }
         } as any;
     });
 
@@ -251,5 +312,89 @@ describe('H5PPlayerComponent', () => {
         expect(
             player.querySelectorAll('.h5p-player-component-root')
         ).toHaveLength(1);
+    });
+
+    it('keeps the content of a player that replaces another one with the same content', async () => {
+        vi.mocked(window.H5P.init).mockImplementation(initDivContent);
+        const previous = addPlayer('1');
+        await vi.waitFor(() => expect(previous.h5pInstance).toBeDefined());
+
+        // A host application that swaps players adds the new one and removes
+        // the old one in the same task. The new player registers its content
+        // before the old one has torn down.
+        const next = addPlayer('1');
+        previous.remove();
+        await vi.waitFor(() => expect(next.h5pInstance).toBeDefined());
+
+        expect(window.H5PIntegration.contents['cid-1']).toBeDefined();
+        expect(window.H5P.instances).toEqual([next.h5pInstance]);
+    });
+
+    it('keeps the data of content that another player still shows', async () => {
+        vi.mocked(window.H5P.init).mockImplementation(initDivContent);
+        const first = addPlayer('1');
+        await vi.waitFor(() => expect(first.h5pInstance).toBeDefined());
+        const second = addPlayer('1');
+        await vi.waitFor(() => expect(second.h5pInstance).toBeDefined());
+
+        // h5p.js reads and writes the content's entry in
+        // H5PIntegration.contents while the content runs (user data).
+        second.setAttribute('content-id', '2');
+        await vi.waitFor(() =>
+            expect(second.h5pInstance?.contentId).toEqual('2')
+        );
+        expect(window.H5PIntegration.contents['cid-1']).toBeDefined();
+
+        first.remove();
+        await Promise.resolve();
+        expect(window.H5PIntegration.contents['cid-1']).toBeUndefined();
+        expect(window.H5PIntegration.contents['cid-2']).toBeDefined();
+    });
+
+    it('renders the content again when the player is added back and the server model was cached', async () => {
+        vi.mocked(window.H5P.init).mockImplementation(initDivContent);
+        const cachedModel = playerModel('1');
+        const player = addPlayer('1', async () => cachedModel);
+        await vi.waitFor(() => expect(player.h5pInstance).toBeDefined());
+
+        player.remove();
+        await Promise.resolve();
+        expect(window.H5PIntegration.contents['cid-1']).toBeUndefined();
+        expect(cachedModel.integration.contents['cid-1']).toBeDefined();
+
+        document.body.appendChild(player);
+        await vi.waitFor(() => expect(player.h5pInstance).toBeDefined());
+
+        expect(player.loadContentCallback).toHaveBeenCalledTimes(2);
+        expect(window.H5P.instances).toEqual([player.h5pInstance]);
+    });
+
+    it('renders an iframe embed again when moving the player discarded its document', async () => {
+        vi.mocked(window.H5P.init).mockImplementation(initIframeContent);
+        const player = addPlayer('1', async (id) => playerModel(id, 'iframe'));
+        await vi.waitFor(() => expect(player.h5pInstance).toBeDefined());
+        const discarded = player.h5pInstance;
+        const otherParent = document.createElement('div');
+        document.body.appendChild(otherParent);
+
+        // Browsers discard the document of an iframe that is moved in the DOM
+        // and load a blank one instead.
+        otherParent.appendChild(player);
+        await vi.waitFor(() => expect(player.h5pInstance).not.toBe(discarded));
+        await vi.waitFor(() => expect(player.h5pInstance).toBeDefined());
+
+        const iframe = player.querySelector('iframe.h5p-iframe');
+        expect(player.loadContentCallback).toHaveBeenCalledTimes(2);
+        expect(player.h5pInstance.getCurrentState()).toEqual({
+            answers: [0]
+        });
+        expect(discarded.getCurrentState()).toBeUndefined();
+        expect(iframe.contentWindow.H5P.instances).toEqual([
+            player.h5pInstance
+        ]);
+        expect(
+            iframe.contentDocument.querySelector('.h5p-content')
+        ).not.toBeNull();
+        expect(player.querySelectorAll('iframe')).toHaveLength(1);
     });
 });

@@ -5,6 +5,11 @@ import type { IH5P, IH5PInstance } from './h5p-types';
 
 /**
  * Merges the new IIntegration object with the global one.
+ *
+ * The global object never shares objects with newIntegration: h5p.js changes
+ * the global object (e.g. the user data of content) and the players remove
+ * content from it, which must not change an object the caller might use again,
+ * like a player model it cached.
  * @param newIntegration
  * @param contentId
  */
@@ -12,41 +17,72 @@ export function mergeH5PIntegration(
     newIntegration: IIntegration,
     contentId: string
 ): void {
+    // deepmerge clones everything it merges into the empty object
+    const integration = merge<IIntegration>({}, newIntegration);
     if (!window.H5PIntegration) {
-        window.H5PIntegration = newIntegration;
+        window.H5PIntegration = integration;
         return;
     }
     if (
         contentId &&
-        newIntegration.contents &&
-        newIntegration.contents[`cid-${contentId}`]
+        integration.contents &&
+        integration.contents[`cid-${contentId}`]
     ) {
         if (!window.H5PIntegration.contents) {
             window.H5PIntegration.contents = {};
         }
         window.H5PIntegration.contents[`cid-${contentId}`] =
-            newIntegration.contents[`cid-${contentId}`];
+            integration.contents[`cid-${contentId}`];
     }
 
-    // We don't want to mutate the newIntegration parameter, so we shallow clone
-    // it.
-    const newIntegrationDup = { ...newIntegration };
     // We don't merge content object information, as there might be issues with
     // this.
-    delete newIntegrationDup.contents;
+    delete integration.contents;
 
-    window.H5PIntegration = merge(window.H5PIntegration, newIntegrationDup);
+    window.H5PIntegration = merge(window.H5PIntegration, integration);
 }
 
 /**
- * Removes the data about the content from the global H5PIntegration object.
- * @param contentId
+ * The players that show each content (by content id), or that registered it
+ * and are about to show it.
  */
-export function removeUnusedContent(contentId: string): void {
-    if (
-        window.H5PIntegration?.contents &&
-        window.H5PIntegration.contents[`cid-${contentId}`]
-    ) {
+const contentHolders = new Map<string, Set<object>>();
+
+/**
+ * Records that the holder shows the content, or is about to, so that the
+ * content's entry in the global H5PIntegration object is kept until the holder
+ * releases it.
+ * @param contentId
+ * @param holder the player showing the content
+ */
+export function holdContent(contentId: string, holder: object): void {
+    let holders = contentHolders.get(contentId);
+    if (!holders) {
+        holders = new Set();
+        contentHolders.set(contentId, holders);
+    }
+    holders.add(holder);
+}
+
+/**
+ * Records that the holder no longer shows the content, and removes the
+ * content's entry from the global H5PIntegration object once no holder is
+ * left.
+ *
+ * Several players can show the same content, and h5p.js reads and writes the
+ * entry while the content runs (e.g. its user data), so it must stay as long as
+ * any of them needs it.
+ * @param contentId
+ * @param holder the player that showed the content
+ */
+export function releaseContent(contentId: string, holder: object): void {
+    const holders = contentHolders.get(contentId);
+    holders?.delete(holder);
+    if (holders?.size) {
+        return;
+    }
+    contentHolders.delete(contentId);
+    if (window.H5PIntegration?.contents) {
         delete window.H5PIntegration.contents[`cid-${contentId}`];
     }
 }

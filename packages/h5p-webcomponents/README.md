@@ -117,6 +117,15 @@ conditions have been fulfilled (in any order):
 You can change the value of `content-id` and it will discard the old content and
 display the new one. You can also safely remove the component from the DOM.
 
+When you remove the player from the DOM, its content stops and no longer saves
+the user state. If you add the player back, it calls `loadContentCallback` again
+and shows the content anew. Moving the player to another parent keeps content
+embedded in a div running. Content embedded in an iframe is loaded again,
+because browsers discard the document of an iframe that is moved (unless you
+move it with `Element.moveBefore`). Several players can show the same content at
+the same time, and `loadContentCallback` may return the same (cached) player
+model more than once.
+
 If you want to use the editor to create new content, you can set the
 `content-id` to the string `new`. **Caution: If the newly created content is
 saved later, then its `contentId` will be `undefined` in
