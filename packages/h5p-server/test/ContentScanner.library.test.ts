@@ -70,3 +70,82 @@ it('continues to reject a nonempty malformed library name', async () => {
         errorId: 'invalid-ubername-pattern'
     });
 });
+
+describe('required library list entries with populated parameters', () => {
+    const field: ISemanticsEntry = {
+        name: 'activity',
+        type: 'library',
+        options: ['H5P.Example1 1.1']
+    };
+    const sibling = createParams().items[1];
+    const media = { image: { path: 'images/example.png' } };
+
+    function managerFor(item: ISemanticsEntry) {
+        const manager = new LibraryManager(null);
+        vi.spyOn(manager, 'getSemantics')
+            .mockResolvedValueOnce([
+                { name: 'items', type: 'list', field: item }
+            ])
+            .mockResolvedValue([{ name: 'image', type: 'image' }]);
+        return manager;
+    }
+
+    it.each([undefined, null, ''])(
+        'reports the missing selection (%s) in a flattened group before saving',
+        async (library) => {
+            const manager = managerFor({
+                name: 'item',
+                type: 'group',
+                fields: [field]
+            });
+            const items = [sibling, { library, params: media }];
+            await expect(
+                new SemanticsEnforcer(manager).enforceSemanticStructure(
+                    { items },
+                    host
+                )
+            ).rejects.toMatchObject({
+                errorId: 'missing-library-name',
+                httpStatusCode: 400,
+                replacements: { path: '$.items[1].library' }
+            });
+            expect(items).toEqual([sibling, { library, params: media }]);
+        }
+    );
+
+    it('keeps old content readable while rejecting the same incomplete list on write', async () => {
+        const params = { items: [{ params: media }, sibling] };
+        const files = await new ContentFileScanner(
+            managerFor(field)
+        ).scanForFiles(params, host);
+        expect(files.map((file) => file.filePath)).toEqual([
+            'images/photo.png'
+        ]);
+        await expect(
+            new SemanticsEnforcer(managerFor(field)).enforceSemanticStructure(
+                params,
+                host
+            )
+        ).rejects.toMatchObject({
+            errorId: 'missing-library-name',
+            replacements: { path: '$.items[0].library' }
+        });
+    });
+
+    it('allows empty placeholders and optional selections', async () => {
+        const params = {
+            items: [null, {}, { library: '', params: {} }, sibling]
+        };
+        await new SemanticsEnforcer(managerFor(field)).enforceSemanticStructure(
+            params,
+            host
+        );
+        expect(params.items[3]).toEqual(sibling);
+        await new SemanticsEnforcer(
+            managerFor({ ...field, optional: true })
+        ).enforceSemanticStructure(
+            { items: [{ params: media }, sibling] },
+            host
+        );
+    });
+});

@@ -87,6 +87,24 @@ export default class SemanticsEnforcer {
         log.debug('Enforcing structure of a library element.');
         let deleteMe: boolean;
         if (!params?.library) {
+            // List entries (including flattened groups) have no named key
+            // to delete. Keeping a populated entry would store its parameters
+            // without copying any of the media referenced inside them.
+            if (
+                Array.isArray(parentParams) &&
+                !semantics.optional &&
+                (params?.library == null || params.library === '') &&
+                params?.params &&
+                typeof params.params === 'object' &&
+                Object.keys(params.params).length > 0
+            ) {
+                throw new H5pError(
+                    'missing-library-name',
+                    { path: `${jsonPath}.library` },
+                    400
+                );
+            }
+
             log.debug(
                 `Found a library entry without a library property (${jsonPath}). Marking it for deletion.`
             );
