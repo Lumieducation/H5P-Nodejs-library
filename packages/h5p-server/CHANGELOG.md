@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.14](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.13...v11.0.14) (2026-12-20)
+
+### Bug Fixes
+
+- **h5p-server:** protect populated library fields in list groups ([#4766](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4766)) ([b4c50d6](https://github.com/Lumieducation/H5P-Nodejs-library/commit/b4c50d67cfe86952604cf79ff11bd0fd944d0f10))
+
 ## [11.0.13](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.12...v11.0.13) (2026-12-20)
 
 ### Bug Fixes
