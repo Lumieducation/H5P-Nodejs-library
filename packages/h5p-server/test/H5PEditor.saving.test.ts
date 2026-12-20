@@ -1,4 +1,4 @@
-import { createWriteStream } from 'fs';
+import { createReadStream, createWriteStream } from 'fs';
 import { readFile, stat } from 'fs/promises';
 import path from 'path';
 import promisepipe from 'promisepipe';
@@ -1287,6 +1287,63 @@ describe('H5PEditor', () => {
                         params2.params.image.path
                     )
                 ).resolves.toEqual(true);
+            },
+            { keep: false, unsafeCleanup: true }
+        );
+    });
+
+    it('copies pasted images with storage-supported punctuation on create and update', async () => {
+        await withDir(
+            async ({ path: tempDirPath }) => {
+                const { h5pEditor, contentStorage } =
+                    createH5PEditor(tempDirPath);
+                const user = new User();
+                await h5pEditor.libraryManager.installFromDirectory(
+                    path.resolve(
+                        'test/data/sample-content/H5P.GreetingCard-1.0'
+                    )
+                );
+
+                const filename = 'images/earth(1)!@2x.jpg';
+                const sourceId = await contentStorage.addContent(
+                    mockupMetadata,
+                    { image: { path: filename } },
+                    user
+                );
+                await contentStorage.addFile(
+                    sourceId,
+                    filename,
+                    createReadStream(
+                        'test/data/sample-content/content/earth.jpg'
+                    ),
+                    user
+                );
+
+                const paste = async (prefix: string, targetId?: string) => {
+                    const savedId = await h5pEditor.saveOrUpdateContent(
+                        targetId,
+                        {
+                            greeting: 'Hello!',
+                            image: { path: `${prefix}${sourceId}/${filename}` }
+                        },
+                        mockupMetadata,
+                        mockupMainLibraryName,
+                        user
+                    );
+                    const { params } = await h5pEditor.getContent(
+                        savedId,
+                        user
+                    );
+                    const copiedPath = params.params.image.path;
+                    expect(copiedPath).toMatch(/^images\//);
+                    await expect(
+                        contentStorage.fileExists(savedId, copiedPath)
+                    ).resolves.toBe(true);
+                    return savedId;
+                };
+
+                const createdId = await paste('../content/');
+                expect(await paste('../', createdId)).toBe(createdId);
             },
             { keep: false, unsafeCleanup: true }
         );

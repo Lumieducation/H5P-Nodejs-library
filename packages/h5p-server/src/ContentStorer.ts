@@ -446,8 +446,10 @@ export default class ContentStorer {
         for (const ref of fileReferencesInParams) {
             // Check for relative paths
             log.debug(`Checking if file ${ref.filePath} is a relative path.`);
+            // Pasted file paths can include punctuation preserved by the
+            // filesystem (!, parentheses) and MongoS3 (also @) sanitizers.
             const matches = ref.filePath.match(
-                /^\.\.\/(content\/)?([\w\-._]+)\/([\w\-./_]+)$/
+                /^\.\.\/(content\/)?([\w\-._]+)\/([\w\-./!()@]+)$/
             );
             if (!matches || matches.length === 0) {
                 continue;
