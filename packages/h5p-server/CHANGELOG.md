@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.13](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.12...v11.0.13) (2026-12-20)
+
+### Bug Fixes
+
+- **h5p-server:** copy pasted media with supported punctuation ([#4765](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4765)) ([a2e18bb](https://github.com/Lumieducation/H5P-Nodejs-library/commit/a2e18bbc61af186b28d86fd4d1b976e2603fb807))
+
 ## [11.0.12](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.11...v11.0.12) (2026-12-19)
 
 ### Bug Fixes
