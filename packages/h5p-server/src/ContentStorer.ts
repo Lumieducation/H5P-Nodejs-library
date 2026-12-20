@@ -26,6 +26,7 @@ import {
 } from './types';
 
 const log = new Logger('ContentStorer');
+const pastedFilePattern = /^\.\.\/(content\/)?([\w\-._]+)\/([\w\-./!()@]+)$/;
 
 /**
  * Contains logic to store content in permanent storage. Copies files from
@@ -87,8 +88,11 @@ export default class ContentStorer {
         // Get the list of files used in the old version of the content (if the
         // content was saved before). This list will later be compared against
         // the files referenced in the new params.
+        let skippedLibrary = false;
         const filesInOldParams = isUpdate
-            ? await this.getFilesInParams(contentId, user)
+            ? await this.getFilesInParams(contentId, user, () => {
+                  skippedLibrary = true;
+              })
             : [];
 
         // We check in the new params object for file references. From this we
@@ -100,6 +104,30 @@ export default class ContentStorer {
                 parameters,
                 mainLibraryName
             );
+        // A missing selection hides its media from the old file scan. Check
+        // newly visible local files before committing a corrected version.
+        if (skippedLibrary) {
+            const checked = new Set(filesInOldParams);
+            for (const ref of fileReferencesInNewParams) {
+                if (
+                    ref.temporary ||
+                    checked.has(ref.filePath) ||
+                    pastedFilePattern.test(ref.filePath) ||
+                    this.isUrl(ref.filePath, ref.mimeType)
+                ) {
+                    continue;
+                }
+                // Fail on the first missing file without flooding storage with requests.
+                // eslint-disable-next-line no-await-in-loop
+                await this.contentManager.getContentFileStats(
+                    contentId,
+                    ref.filePath,
+                    user
+                );
+                checked.add(ref.filePath);
+            }
+        }
+
         const filesToCopyFromTemporaryStorage =
             await this.determineFilesToCopyFromTemporaryStorage(
                 fileReferencesInNewParams,
@@ -448,9 +476,7 @@ export default class ContentStorer {
             log.debug(`Checking if file ${ref.filePath} is a relative path.`);
             // Pasted file paths can include punctuation preserved by the
             // filesystem (!, parentheses) and MongoS3 (also @) sanitizers.
-            const matches = ref.filePath.match(
-                /^\.\.\/(content\/)?([\w\-._]+)\/([\w\-./!()@]+)$/
-            );
+            const matches = ref.filePath.match(pastedFilePattern);
             if (!matches || matches.length === 0) {
                 continue;
             }
@@ -675,11 +701,13 @@ export default class ContentStorer {
      * Retrieves a list of files in the parameters of a content object.
      * @param contentId
      * @param user
+     * @param onNullLibrary Called when a previous selection cannot be scanned.
      * @returns the list of files
      */
     private async getFilesInParams(
         contentId: string,
-        user: IUser
+        user: IUser,
+        onNullLibrary: () => void
     ): Promise<string[]> {
         const oldParams = await this.contentManager.getContentParameters(
             contentId,
@@ -694,7 +722,8 @@ export default class ContentStorer {
                 oldParams,
                 oldMetadata.preloadedDependencies.find(
                     (dep) => dep.machineName === oldMetadata.mainLibrary
-                )
+                ),
+                onNullLibrary
             )
         ).map((fi) => fi.filePath);
     }

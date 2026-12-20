@@ -69,11 +69,14 @@ export class ContentFileScanner extends ContentScanner {
      * video, images, generic files).
      * @param mainParams the parameters of the content to scan
      * @param mainLibraryName the library name of the content in the parameters
+     * @param onNullLibrary Only for scanning a previous version on update.
+     * If supplied, report and skip a child whose library name is null.
      * @returns a list of local files
      */
     public async scanForFiles(
         mainParams: any,
-        mainLibraryName: ILibraryName
+        mainLibraryName: ILibraryName,
+        onNullLibrary?: () => void
     ): Promise<IFileReference[]> {
         const results: IFileReference[] = [];
         await this.scanContent(
@@ -84,6 +87,12 @@ export class ContentFileScanner extends ContentScanner {
                     `Checking entry ${jsonPath} (type ${semantics.type})`
                 );
                 switch (semantics.type) {
+                    case 'library':
+                        if (params?.library === null && onNullLibrary) {
+                            onNullLibrary();
+                            return true;
+                        }
+                        return false;
                     case 'file':
                     case 'image': {
                         log.debug(`found ${semantics.type} element`);
