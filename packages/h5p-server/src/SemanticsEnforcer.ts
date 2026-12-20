@@ -37,16 +37,32 @@ export default class SemanticsEnforcer {
         mainLibraryName: ILibraryName
     ): Promise<void> {
         log.debug('Starting to enforcing semantic structure.');
+        // A list can contain groups whose library fields have an object
+        // parent. Track those groups for this scan only.
+        const listGroups = new WeakSet<object>();
         await this.contentScanner.scanContent(
             mainParams,
             mainLibraryName,
             (semantics, params, jsonPath, parentParams) => {
+                if (
+                    semantics.type === 'group' &&
+                    Array.isArray(parentParams) &&
+                    !semantics.optional &&
+                    !('showWhen' in semantics) &&
+                    params !== null &&
+                    typeof params === 'object'
+                ) {
+                    listGroups.add(params);
+                }
+
                 let deleteMe = false;
                 if (semantics.type === 'library') {
                     const result = this.enforceLibrarySemantics(
                         semantics,
                         params,
-                        parentParams,
+                        Array.isArray(parentParams) ||
+                            (listGroups.has(parentParams) &&
+                                !('showWhen' in semantics)),
                         jsonPath
                     );
                     deleteMe = result.deleteMe;
@@ -75,23 +91,22 @@ export default class SemanticsEnforcer {
      * See h5p.classes.php:3994 for how the PHP implementation does this.
      * @param semantics
      * @param params
-     * @param parentParams
+     * @param inList Whether this is a list item or a field of a list group.
      * @param jsonPath
      */
     private enforceLibrarySemantics(
         semantics: ISemanticsEntry,
         params: any,
-        parentParams: any,
+        inList: boolean,
         jsonPath: string
     ): { deleteMe: boolean } {
         log.debug('Enforcing structure of a library element.');
         let deleteMe: boolean;
         if (!params?.library) {
-            // List entries (including flattened groups) have no named key
-            // to delete. Keeping a populated entry would store its parameters
-            // without copying any of the media referenced inside them.
+            // A populated item without a selection would retain unscannable
+            // media references in an array or lose the entire field in a group.
             if (
-                Array.isArray(parentParams) &&
+                inList &&
                 !semantics.optional &&
                 (params?.library == null || params.library === '') &&
                 params?.params &&

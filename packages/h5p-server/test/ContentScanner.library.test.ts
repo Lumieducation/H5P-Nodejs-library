@@ -113,6 +113,67 @@ describe('required library list entries with populated parameters', () => {
         }
     );
 
+    const group: ISemanticsEntry = {
+        name: 'item',
+        type: 'group',
+        fields: [field, { name: 'flag', type: 'boolean' }]
+    };
+
+    it.each([undefined, null, ''])(
+        'rejects a populated field with no library (%s) instead of deleting it from a list group',
+        async (library) => {
+            const params = {
+                items: [
+                    { activity: sibling },
+                    { activity: { library, params: media } }
+                ]
+            };
+            const original = structuredClone(params);
+            await expect(
+                new SemanticsEnforcer(
+                    managerFor(group)
+                ).enforceSemanticStructure(params, host)
+            ).rejects.toMatchObject({
+                errorId: 'missing-library-name',
+                httpStatusCode: 400,
+                replacements: { path: '$.items[1].activity.library' }
+            });
+            expect(params).toEqual(original);
+        }
+    );
+
+    it('keeps empty, optional and conditional group selections compatible', async () => {
+        const conditional = {
+            ...field,
+            name: 'hidden',
+            showWhen: { rules: [] }
+        };
+        const item = {
+            ...group,
+            fields: [
+                field,
+                { ...field, name: 'extra', optional: true },
+                conditional
+            ]
+        };
+        const params = {
+            items: [
+                { activity: { params: {} } },
+                { activity: null },
+                {
+                    activity: sibling,
+                    extra: { params: media },
+                    hidden: { params: media }
+                }
+            ]
+        };
+        await new SemanticsEnforcer(managerFor(item)).enforceSemanticStructure(
+            params,
+            host
+        );
+        expect(params.items).toEqual([{}, {}, { activity: sibling }]);
+    });
+
     it('keeps old content readable while rejecting the same incomplete list on write', async () => {
         const params = { items: [{ params: media }, sibling] };
         const files = await new ContentFileScanner(
