@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.17](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.16...v11.0.17) (2026-12-21)
+
+### Bug Fixes
+
+- **deps:** update dependency cache-manager to v7.2.12 ([#4769](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4769)) ([b07181b](https://github.com/Lumieducation/H5P-Nodejs-library/commit/b07181bf303443e92facf28a5124728ea13a0105))
+
 ## [11.0.16](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.15...v11.0.16) (2026-12-21)
 
 **Note:** Version bump only for package @lumieducation/h5p-rest-example-server

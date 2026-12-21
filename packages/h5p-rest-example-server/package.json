@@ -1,6 +1,6 @@
 {
     "name": "@lumieducation/h5p-rest-example-server",
-    "version": "11.0.16",
+    "version": "11.0.17",
     "private": true,
     "description": "",
     "main": "src/index.ts",
