@@ -22,7 +22,7 @@
         "@lumieducation/h5p-server": "^11.0.15",
         "@lumieducation/h5p-svg-sanitizer": "^11.0.15",
         "body-parser": "2.4.0",
-        "cache-manager": "7.2.9",
+        "cache-manager": "7.2.12",
         "cacheable": "^2.5.0",
         "cors": "2.8.6",
         "express": "5.2.1",
