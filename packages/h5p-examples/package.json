@@ -1,7 +1,7 @@
 {
     "name": "@lumieducation/h5p-examples",
     "private": "true",
-    "version": "11.0.17",
+    "version": "11.0.18",
     "description": "",
     "main": "build/express.js",
     "scripts": {

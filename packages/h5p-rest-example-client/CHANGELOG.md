@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.18](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.17...v11.0.18) (2026-12-22)
+
+### Bug Fixes
+
+- **deps:** update react monorepo to v19.3.1 ([#4770](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4770)) ([6dd05d5](https://github.com/Lumieducation/H5P-Nodejs-library/commit/6dd05d56324d849c029f085c58e81261ef9a6fe9))
+
 ## [11.0.16](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.15...v11.0.16) (2026-12-21)
 
 **Note:** Version bump only for package @lumieducation/h5p-rest-example-client

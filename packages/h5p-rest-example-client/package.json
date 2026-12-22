@@ -1,12 +1,12 @@
 {
     "name": "@lumieducation/h5p-rest-example-client",
-    "version": "11.0.16",
+    "version": "11.0.18",
     "private": true,
     "dependencies": {
         "@fortawesome/fontawesome-svg-core": "7.3.1",
         "@fortawesome/free-solid-svg-icons": "7.3.1",
         "@fortawesome/react-fontawesome": "3.5.0",
-        "@lumieducation/h5p-react": "^11.0.16",
+        "@lumieducation/h5p-react": "^11.0.18",
         "bootstrap": "5.3.9",
         "react": "19.3.1",
         "react-bootstrap": "2.10.10",
