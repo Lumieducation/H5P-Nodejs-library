@@ -27,7 +27,7 @@
     ],
     "dependencies": {
         "@lumieducation/h5p-webcomponents": "^11.0.15",
-        "react": "19.3.0"
+        "react": "19.3.1"
     },
     "devDependencies": {
         "@lumieducation/h5p-server": "^11.0.15",

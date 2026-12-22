@@ -8,9 +8,9 @@
         "@fortawesome/react-fontawesome": "3.5.0",
         "@lumieducation/h5p-react": "^11.0.16",
         "bootstrap": "5.3.9",
-        "react": "19.3.0",
+        "react": "19.3.1",
         "react-bootstrap": "2.10.10",
-        "react-dom": "19.3.0"
+        "react-dom": "19.3.1"
     },
     "devDependencies": {
         "@lumieducation/h5p-server": "^11.0.15",
