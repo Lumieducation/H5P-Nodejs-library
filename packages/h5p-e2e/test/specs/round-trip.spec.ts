@@ -133,6 +133,51 @@ test.describe('Round trip: copy & paste', () => {
     });
 });
 
+test.describe('Round trip: copy in player & paste in editor', () => {
+    test('keeps special characters in the metadata', async ({ page }) => {
+        const title = '1 < 2 & "quotes"';
+        const author = "Conan O'Brien";
+
+        const editor = new EditorPage(page);
+        const player = new PlayerPage(page);
+        const titleInput = editor.frame.locator(
+            '.h5p-metadata-popup-overlay .field-name-title input'
+        );
+        const authors = editor.frame.locator('.h5p-author-list-wrapper');
+
+        await editor.gotoNew();
+        await editor.chooseContentType('Fill in the Blanks');
+        await editor.waitForContentForm('.field-name-text .ckeditor');
+        await editor.openMetadata();
+        await editor.setTitle(title);
+        await editor.addAuthor(author);
+        await editor.saveMetadata();
+        await editor.fillRichText(
+            '.field.list.importance-high .ckeditor',
+            'The capital of Denmark is *Copenhagen*.'
+        );
+        await editor.save();
+
+        await player.reuseButton.click();
+        await page.locator('.h5p-copy-button').click();
+
+        await editor.gotoNew();
+        await editor.chooseContentType('Fill in the Blanks');
+        await editor.waitForContentForm('.field-name-text .ckeditor');
+        await editor.pasteContent();
+        await editor.openMetadata();
+        await expect(authors).toContainText(author);
+        await editor.saveMetadata();
+        const contentId = await editor.save();
+
+        await editor.gotoEdit(contentId);
+        await editor.waitForContentForm('.field-name-text .ckeditor');
+        await editor.openMetadata();
+        await expect(titleInput).toHaveValue(title);
+        await expect(authors).toContainText(author);
+    });
+});
+
 test.describe('Round trip: download and re-upload', () => {
     test('downloading a .h5p and re-uploading it produces a structurally equivalent, re-playable content', async ({
         page,

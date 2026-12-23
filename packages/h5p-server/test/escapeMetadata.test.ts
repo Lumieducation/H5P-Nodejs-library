@@ -9,6 +9,7 @@ import User from './User';
 
 const payload = '<img src=x onerror="alert(1)">';
 const escaped = '&lt;img src=x onerror=&quot;alert(1)&quot;&gt;';
+const escapedText = '&lt;img src=x onerror="alert(1)"&gt;';
 
 describe('escapeMetadata', () => {
     it('escapes all fields without changing the original', () => {
@@ -22,10 +23,10 @@ describe('escapeMetadata', () => {
         };
         const original = structuredClone(metadata);
         expect(escapeMetadata(metadata)).toEqual({
-            authors: [{ name: escaped, role: escaped }],
-            changes: [{ author: escaped, date: escaped, log: escaped }],
+            authors: [{ name: escapedText, role: escapedText }],
+            changes: [{ author: escapedText, date: escaped, log: escapedText }],
             license: escaped,
-            licenseExtras: escaped,
+            licenseExtras: escapedText,
             licenseVersion: escaped,
             yearFrom: 2020
         });
@@ -41,6 +42,11 @@ describe('escapeMetadata', () => {
         expect(escapeMetadata({ title: [payload] } as any).title[0]).toEqual(
             '&lt;img src=x onerror="alert(1)"&gt;'
         );
+    });
+
+    it('keeps quotes in names', () => {
+        const authors = [{ name: "Conan O'Brien", role: 'Author' }];
+        expect(escapeMetadata({ authors })).toEqual({ authors });
     });
 
     it.each([
@@ -89,7 +95,7 @@ describe('serializeParametersForPlayer', () => {
                 path: 'images/a.png%22 onerror=%22x',
                 copyright: {
                     title: '&lt;img src=x onerror="alert(1)"&gt;',
-                    author: escaped
+                    author: escapedText
                 }
             },
             list: [
@@ -97,7 +103,7 @@ describe('serializeParametersForPlayer', () => {
                     library: 'H5P.Image 1.1',
                     metadata: {
                         title: '&lt;b&gt;x&lt;/b&gt;',
-                        licenseExtras: escaped
+                        licenseExtras: escapedText
                     },
                     params: {
                         alt: 'a&quot; onerror=&quot;x',
@@ -130,7 +136,7 @@ describe('H5PPlayer', () => {
             });
         const content = model.integration.contents['cid-foo'];
         expect(content.metadata.title).not.toContain('<');
-        expect(content.metadata.licenseExtras).toEqual(escaped);
+        expect(content.metadata.licenseExtras).toEqual(escapedText);
         expect(JSON.parse(content.jsonContent).x.metadata.title).not.toContain(
             '<'
         );

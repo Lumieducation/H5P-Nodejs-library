@@ -5,6 +5,23 @@ const entities: { [character: string]: string } = {
     "'": '&#39;'
 };
 
+/**
+ * These fields are only ever displayed as text (and not in HTML attributes), so
+ * quotes are harmless in them. Escaping them would be visible to users wherever
+ * the values aren't interpreted as HTML.
+ */
+const textFields = new Set([
+    'title',
+    'a11yTitle',
+    'author',
+    'name',
+    'role',
+    'log',
+    'licenseExtras',
+    'authorComments',
+    'contentType'
+]);
+
 const escapeTags = (text: string): string =>
     text.replace(/[<>]/g, (c) => entities[c]);
 
@@ -40,16 +57,17 @@ const isObject = (value: any): boolean =>
  * (e.g. in the "Rights of use" dialog), but metadata is plain text entered by
  * authors.
  *
- * Titles are also used as plain text by many content types (e.g. in xAPI
- * statements), so we leave quotes in them as they are. `&` is never escaped
- * (except in sources that aren't URLs), as it is harmless in text and as
- * metadata created on other platforms can already contain entities.
+ * Metadata is also used as plain text (e.g. titles in xAPI statements), so we
+ * escape as little as possible: Quotes are left as they are in fields that are
+ * only displayed as text. `&` is never escaped (except in sources that aren't
+ * URLs), as it is harmless in text and as metadata created on other platforms
+ * can already contain entities.
  * @param metadata the metadata; it is not changed
  * @returns an escaped copy
  */
 export function escapeMetadata<T>(metadata: T, key?: string): T {
     if (typeof metadata === 'string') {
-        if (key === 'title' || key === 'a11yTitle') {
+        if (textFields.has(key)) {
             return escapeTags(metadata) as T;
         }
         if (key === 'source') {
