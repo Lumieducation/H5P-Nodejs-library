@@ -26,6 +26,10 @@ By default write the review to the chat only. Post it as a PR comment
 
 ## Gathering context
 
+If you were given a branch or commit range that has no pull request, skip the `gh pr`
+steps: use `git log -p <base>..<head>` and `git diff <base>...<head>` instead (the base is
+`origin/master` unless you were told otherwise), and report CI as "not run".
+
 1. `gh pr view <number>` and `gh pr diff <number>` — description, linked issue, scope.
 2. `gh pr checks <number>` — is CI green? Note which suites ran. Local `npm test` does
    **not** cover the Docker-dependent suites (Mongo/S3, Redis, ClamAV, html-exporter,

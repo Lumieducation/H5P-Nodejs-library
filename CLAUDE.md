@@ -153,6 +153,8 @@ Where to look for common tasks (all paths relative to `packages/`):
 - Translation commands: `/update-translations` (all namespaces except `hub`) and
   `/update-hub-translations` (`.claude/commands/`); integrity check in
   `scripts/check-translations.ts`
+- Security advisories: `/fix-advisory <GHSA id>` (`.claude/skills/fix-advisory/`)
+  analyses, fixes and reviews an advisory and pushes to a private repository only
 
 **h5p-express (HTTP layer):**
 
