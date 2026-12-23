@@ -11,8 +11,6 @@ const entities: { [character: string]: string } = {
  * the values aren't interpreted as HTML.
  */
 const textFields = new Set([
-    'title',
-    'a11yTitle',
     'author',
     'name',
     'role',
@@ -22,8 +20,21 @@ const textFields = new Set([
     'contentType'
 ]);
 
+/**
+ * Some content types insert the titles of nested content into HTML attributes
+ * without escaping them (e.g. H5P.CoursePresentation 1.26 and earlier in the
+ * `aria-label` on the summary slide), so double quotes must be escaped in them.
+ * The H5P editor also stores titles in this form. Single quotes are left as they
+ * are, as they are common in titles and harmless in attributes with double
+ * quotes.
+ */
+const titleFields = new Set(['title', 'a11yTitle']);
+
 const escapeTags = (text: string): string =>
     text.replace(/[<>]/g, (c) => entities[c]);
+
+const escapeTagsAndDoubleQuotes = (text: string): string =>
+    text.replace(/[<>"]/g, (c) => entities[c]);
 
 const escapeTagsAndQuotes = (text: string): string =>
     text.replace(/[<>"']/g, (c) => entities[c]);
@@ -91,13 +102,17 @@ function escapeQuotesDeep(value: any): any {
  *
  * Metadata is also used as plain text (e.g. titles in xAPI statements), so we
  * escape as little as possible: Quotes are left as they are in fields that are
- * only displayed as text. `&` is never escaped, as it is harmless in text and as
- * the H5P editor already stores texts with entities.
+ * only displayed as text, and single quotes also in titles. `&` is never
+ * escaped, as it is harmless in text and as the H5P editor already stores texts
+ * with entities.
  * @param metadata the metadata; it is not changed
  * @returns an escaped copy
  */
 export function escapeMetadata<T>(metadata: T, key?: string): T {
     if (typeof metadata === 'string') {
+        if (titleFields.has(key)) {
+            return escapeTagsAndDoubleQuotes(metadata) as T;
+        }
         if (textFields.has(key)) {
             return escapeTags(metadata) as T;
         }

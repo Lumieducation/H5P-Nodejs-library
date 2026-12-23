@@ -33,15 +33,34 @@ describe('escapeMetadata', () => {
         expect(metadata).toEqual(original);
     });
 
-    it('keeps quotes and ampersands in titles', () => {
-        const title = 'Tom & Jerry\'s "best" &amp; more';
+    it('keeps single quotes and entities in titles', () => {
+        // The H5P editor stores texts with entities.
+        const title = "Tom & Jerry's &quot;best&quot; &amp; O&#039;Brien";
         expect(escapeMetadata({ title, a11yTitle: title })).toEqual({
             title,
             a11yTitle: title
         });
-        expect(escapeMetadata({ title: [payload] } as any).title[0]).toEqual(
-            '&lt;img src=x onerror="alert(1)"&gt;'
-        );
+    });
+
+    it('does not let titles break out of HTML attributes', () => {
+        // H5P.CoursePresentation 1.26 inserts titles of nested content into an
+        // aria-label without escaping them.
+        const title = 'x" onfocus="alert(1)';
+        const expected = 'x&quot; onfocus=&quot;alert(1)';
+        expect(escapeMetadata({ title, a11yTitle: title })).toEqual({
+            title: expected,
+            a11yTitle: expected
+        });
+        expect(escapeMetadata({ title: [title] } as any).title).toEqual([
+            expected
+        ]);
+        expect(
+            JSON.parse(
+                serializeParametersForPlayer({
+                    action: { metadata: { title }, params: {} }
+                })
+            ).action.metadata.title
+        ).toEqual(expected);
     });
 
     it('keeps quotes in names', () => {
@@ -113,7 +132,7 @@ describe('serializeParametersForPlayer', () => {
             image: {
                 path: 'images/a.png%22 onerror=%22x',
                 copyright: {
-                    title: '&lt;img src=x onerror="alert(1)"&gt;',
+                    title: escaped,
                     author: escapedText
                 }
             },
