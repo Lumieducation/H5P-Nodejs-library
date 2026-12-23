@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.20](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.19...v11.0.20) (2026-12-23)
+
+### Bug Fixes
+
+- **h5p-server:** enforce permissions and content ids consistently ([60758ea](https://github.com/Lumieducation/H5P-Nodejs-library/commit/60758eaf83c055ca312b4d2a23bbd05a4ab2a97a))
+
 ## [11.0.19](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.18...v11.0.19) (2026-12-23)
 
 ### Bug Fixes
