@@ -49,6 +49,7 @@
     "invalid-schema-library-json-file": "The library.json file of the library {{name}} is invalid ({{reason}})",
     "invalid-semantics-json-file": "Invalid semantics.json file has been included in the library {{name}}",
     "invalid-ubername-pattern": "'{{name}}' is not a valid H5P library name (\"ubername\"). You must follow this pattern: {{example}}",
+    "library-administration-missing-permission": "You are not allowed to manage libraries.",
     "library-consistency-check-file-missing": "Missing files in library {{name}}: {{files}}",
     "library-consistency-check-library-json-unreadable": "Error in library {{name}}: library.json not readable: {{message}}",
     "library-consistency-check-not-installed": "Can't check library consistency for {{name}} as the library is not installed.",

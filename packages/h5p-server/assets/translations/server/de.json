@@ -32,6 +32,7 @@
     "invalid-schema-library-json-file": "Die library.json-Datei der Bibliothek {{name}} ist ungültig ({{reason}})",
     "invalid-semantics-json-file": "Die Bibliothek {{name}} enthält eine ungültige semantics.json-Datei",
     "invalid-ubername-pattern": "'{{name}}' ist kein gültiger H5P-Bibliotheksname (\"ubername\"). Er muss diesem Muster folgen: {{example}}",
+    "library-administration-missing-permission": "Du hast nicht die Berechtigung, Bibliotheken zu verwalten.",
     "library-consistency-check-file-missing": "In der Bibliothek {{name}} fehlen Dateien: {{files}}",
     "library-consistency-check-library-json-unreadable": "Fehler in der Bibliothek {{name}}: library.json ist nicht lesbar: {{message}}",
     "library-consistency-check-not-installed": "Die Konsistenz der Bibliothek {{name}} kann nicht überprüft werden, da sie nicht installiert ist.",

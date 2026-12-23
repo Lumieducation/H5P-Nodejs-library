@@ -17,6 +17,19 @@ allows Cross-Site-Scripting to some users.
 You must make sure that only trustworthy administrators can install and update
 H5P content types and libraries by setting up a restrictive [permission system](authorization.md)!
 
+The permission `GeneralPermission.UpdateAndInstallLibraries` decides who can
+install and update libraries and who can use the routes of
+`libraryAdministrationExpressRouter` (listing, installing, restricting and
+deleting libraries). The router passes `req.user` to your permission system, so
+you must inject the user into the request before the router is called.
+
+If you don't use the Express router, you have to check the permission yourself
+before you call {@link @lumieducation/h5p-server!LibraryAdministration |
+LibraryAdministration}. You must also always pass the user to {@link
+@lumieducation/h5p-server!H5PEditor.uploadPackage | H5PEditor.uploadPackage}, as
+the permission is not checked if you only install libraries without specifying a
+user.
+
 In addition, you must make sure that all H5P packages that are uploaded by
 administrators only contain safe and trustworthy H5P libraries! Never upload H5P
 packages that you got from third-party sites (without thoroughly checking their
