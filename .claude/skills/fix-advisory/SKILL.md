@@ -18,7 +18,8 @@ gh api 'repos/Lumieducation/H5P-Nodejs-library/security-advisories?per_page=100'
 ```
 
 - Public repository: `Lumieducation/H5P-Nodejs-library` (remote `origin`)
-- Private repository for fixes: `sr258/h5p-nodejs-library-security`
+- Private repository for fixes: `<private repo>` below, as `owner/name`. It differs per
+  user; step 1 says how to find it.
 - Instructions for the agents: `analyst.md`, `fixer.md` and `reviewer.md` next to this
   file. Give agents the **absolute path** in the checkout this skill was loaded from: the
   worktree of the fix may be based on a commit that doesn't contain them.
@@ -44,20 +45,26 @@ gh api 'repos/Lumieducation/H5P-Nodejs-library/security-advisories?per_page=100'
 
 ## 1. Prepare
 
-1. Read the advisory:
+1. Determine `<private repo>`: look in the user's memory for the private repository they
+   use for security fixes of this project. If there is none, ask the user, and save the
+   answer to their memory (not to a file in this repository). Don't guess it from git
+   remotes or from the advisory; you may suggest a remote when you ask. Check that
+   `gh api repos/<private repo> --jq .private` prints `true`. If not, tell the user and
+   ask for another one.
+2. Read the advisory:
    `gh api repos/Lumieducation/H5P-Nodejs-library/security-advisories/<GHSA id>`.
    If it is `closed` or `published`, or already has `patched_versions`, tell the user
    and ask whether to go on.
-2. `git fetch origin master`, and also fetch the private repository's branches:
-   `git fetch git@github.com:sr258/h5p-nodejs-library-security.git '+refs/heads/*:refs/remotes/security-ci/*'`.
+3. `git fetch origin master`, and also fetch the private repository's branches:
+   `git fetch git@github.com:<private repo>.git '+refs/heads/*:refs/remotes/private-security/*'`.
    Look for an existing fix in these branches, in local branches and in the
    advisory's maintainer notes. If there is one, or if unreleased fixes touch the same
    code, ask the user whether to build on it or start from `origin/master`.
-3. Work in a new git worktree based on `origin/master` (or the base the user chose),
+4. Work in a new git worktree based on `origin/master` (or the base the user chose),
    never in the user's checkout. Give the branch a neutral name such as
    `fix/validate-input`, without the GHSA id or details of the vulnerability. Record the
    base commit as `BASE`; the agents need it.
-4. Run `scripts/worktree-setup.sh` in the worktree (takes minutes; run it in the
+5. Run `scripts/worktree-setup.sh` in the worktree (takes minutes; run it in the
    background and start the analysis meanwhile).
 
 ## 2. Analyse
@@ -152,8 +159,8 @@ don't change anything; report the failure to the user instead.
 Pushing there is part of this skill and needs no further confirmation, but only if the
 last review round had no findings and all of these checks pass:
 
-1. The repository is private. This must print `true`; otherwise stop:
-   `gh api repos/sr258/h5p-nodejs-library-security --jq .private`
+1. The repository is still private. This must print `true`; otherwise stop:
+   `gh api repos/<private repo> --jq .private`
 2. CI doesn't send data about the fix to Coveralls. In `.github/workflows/ci.yml`, each
    `coverallsapp/github-action` step (or its job) must have the condition
    `if: ${{ !github.event.repository.private }}`. If it is missing, add it in a commit of
@@ -165,12 +172,12 @@ last review round had no findings and all of these checks pass:
 Push with the full URL, so that a misconfigured remote can't leak the fix:
 
 ```bash
-git push git@github.com:sr258/h5p-nodejs-library-security.git HEAD:refs/heads/<branch>
+git push git@github.com:<private repo>.git HEAD:refs/heads/<branch>
 ```
 
 CI there also runs the suites that need Docker. Find the run with
-`gh run list -R sr258/h5p-nodejs-library-security --commit <sha>` and wait for it in the
-background with `gh run watch <run id> -R sr258/h5p-nodejs-library-security --exit-status`.
+`gh run list -R <private repo> --commit <sha>` and wait for it in the
+background with `gh run watch <run id> -R <private repo> --exit-status`.
 If it fails because of the change, fix it, review again (step 5) and push new commits
 on top; don't amend what has been pushed. If the five rounds are used up, report the
 failure instead of fixing it.
