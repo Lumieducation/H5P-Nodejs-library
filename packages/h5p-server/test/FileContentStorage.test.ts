@@ -1,6 +1,7 @@
 import { Readable } from 'stream';
 import { withDir } from 'tmp-promise';
-import { readdir } from 'fs/promises';
+import path from 'path';
+import { mkdir, readdir, writeFile } from 'fs/promises';
 
 import FileContentStorage from '../src/implementation/fs/FileContentStorage';
 import { IContentMetadata } from '../src/types';
@@ -187,4 +188,77 @@ describe('FileContentStorage (repository that saves content objects to a local d
             { keep: false, unsafeCleanup: true }
         );
     });
+
+    it.each([
+        '',
+        '.',
+        '..',
+        '../outside',
+        '..\\outside',
+        '/outside',
+        '123/images',
+        '123\\images',
+        '123\0'
+    ])('rejects the content id %j in every method', async (id) => {
+        await withDir(
+            async ({ path: tempDirPath }) => {
+                const contentPath = path.join(tempDirPath, 'content');
+                const storage = new FileContentStorage(contentPath);
+                const user = new User();
+                const outside = path.join(tempDirPath, 'outside');
+                await mkdir(outside);
+                await writeFile(path.join(outside, 'secret.txt'), 'secret');
+
+                for (const call of [
+                    () =>
+                        storage.addContent(createMetadataMock(), {}, user, id),
+                    () =>
+                        storage.addFile(
+                            id,
+                            'new.txt',
+                            Readable.from(['new']),
+                            user
+                        ),
+                    () => storage.contentExists(id),
+                    () => storage.deleteContent(id, user),
+                    () => storage.deleteFile(id, 'secret.txt'),
+                    () => storage.fileExists(id, 'secret.txt'),
+                    () => storage.getFileStats(id, 'secret.txt', user),
+                    () => storage.getFileStream(id, 'secret.txt', user),
+                    () => storage.getMetadata(id, user),
+                    () => storage.getParameters(id, user),
+                    () => storage.listFiles(id, user)
+                ]) {
+                    await expect(call()).rejects.toMatchObject({
+                        errorId:
+                            'storage-file-implementations:illegal-content-id',
+                        httpStatusCode: 400
+                    });
+                }
+
+                expect(await readdir(contentPath)).toEqual([]);
+                expect(await readdir(outside)).toEqual(['secret.txt']);
+            },
+            { keep: false, unsafeCleanup: true }
+        );
+    });
+
+    it.each(['123', '507f1f77bcf86cd799439011', 'my..content', 'a b'])(
+        'accepts the content id %j',
+        async (id) => {
+            await withDir(
+                async ({ path: tempDirPath }) => {
+                    const storage = new FileContentStorage(tempDirPath);
+                    await storage.addContent(
+                        createMetadataMock(),
+                        {},
+                        new User(),
+                        id
+                    );
+                    expect(await storage.contentExists(id)).toBe(true);
+                },
+                { keep: false, unsafeCleanup: true }
+            );
+        }
+    );
 });

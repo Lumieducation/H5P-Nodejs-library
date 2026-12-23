@@ -121,6 +121,8 @@ export default class PackageExporter {
      * @param contentStorage (optional) Only needed if you want to use the
      * PackageExporter to copy content from a package (e.g. Upload option in the
      * editor)
+     * @param options.permissionSystem (optional) decides who can download
+     * content. If you don't pass one, everyone can download everything!
      */
     constructor(
         // we don't use content storage directly as we want the

@@ -1,4 +1,5 @@
 import H5pError from '../../helpers/H5pError';
+import { ContentId } from '../../types';
 import { generalizedSanitizeFilename } from '../utils';
 
 /**
@@ -7,7 +8,8 @@ import { generalizedSanitizeFilename } from '../utils';
  * @param filename
  */
 export function checkFilename(filename: string): void {
-    if (/\.\.\//.test(filename)) {
+    // Backslashes are directory separators on Windows.
+    if (/\.\.[/\\]/.test(filename)) {
         throw new H5pError(
             'storage-file-implementations:illegal-relative-filename',
             { filename },
@@ -28,6 +30,24 @@ export function checkFilename(filename: string): void {
         throw new H5pError(
             'storage-file-implementations:illegal-character',
             { filename },
+            400
+        );
+    }
+}
+
+/**
+ * Checks if a content id can safely be used as the name of a single directory.
+ * Content ids can come directly from request URLs, so they must never be able
+ * to point to another directory. Throws an error if the id is illegal.
+ * @param contentId
+ */
+export function checkContentId(contentId: ContentId): void {
+    // Ids are typed as strings, but generated ids are numbers at runtime.
+    const id = contentId?.toString() ?? '';
+    if (id === '' || id === '.' || id === '..' || /[/\\\0]/.test(id)) {
+        throw new H5pError(
+            'storage-file-implementations:illegal-content-id',
+            { contentId: id },
             400
         );
     }

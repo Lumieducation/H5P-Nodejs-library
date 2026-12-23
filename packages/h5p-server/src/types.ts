@@ -61,7 +61,8 @@ export enum GeneralPermission {
     /**
      * If given, the user can generally install and update libraries. This
      * includes Hub content types that aren't set to "recommended" or uploading
-     * custom packages.
+     * custom packages. It is also required for everything else in the library
+     * administration (listing, restricting and deleting libraries).
      */
     UpdateAndInstallLibraries
 }

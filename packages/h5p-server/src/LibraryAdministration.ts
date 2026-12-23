@@ -15,6 +15,11 @@ const log = new Logger('LibraryAdministration');
  * This class has methods that perform library administration, i.e, deleted
  * libraries. All parameters undergo validation and proper exceptions are thrown
  * when something went wrong.
+ *
+ * IMPORTANT: The methods don't check any permissions! If you call them because
+ * of a user request, you must check whether the user has the permission
+ * GeneralPermission.UpdateAndInstallLibraries yourself. (The Express router in
+ * h5p-express does this.)
  */
 export default class LibraryAdministration {
     constructor(

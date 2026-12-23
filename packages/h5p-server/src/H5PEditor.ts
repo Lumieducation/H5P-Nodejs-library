@@ -44,6 +44,7 @@ import {
     ContentId,
     ContentParameters,
     FileSanitizerResult,
+    GeneralPermission,
     H5PFile,
     H5PFileBuffer,
     IAssets,
@@ -65,6 +66,7 @@ import {
     ILibraryOverviewForClient,
     ILibraryStorage,
     ILumiEditorIntegration,
+    IPermissionSystem,
     ISemanticsEntry,
     ITemporaryFileStorage,
     ITranslationFunction,
@@ -116,6 +118,7 @@ export default class H5PEditor {
 
         const permissionSystem =
             options?.permissionSystem ?? new LaissezFairePermissionSystem();
+        this.permissionSystem = permissionSystem;
 
         this.config = config;
 
@@ -178,7 +181,10 @@ export default class H5PEditor {
         this.packageExporter = new PackageExporter(
             this.libraryManager,
             this.contentStorage,
-            config
+            {
+                exportMaxContentPathLength: config.exportMaxContentPathLength,
+                permissionSystem
+            }
         );
         this.semanticsLocalizer = new SemanticsLocalizer(translationCallback);
         this.dependencyGetter = new DependencyGetter(libraryStorage);
@@ -229,6 +235,11 @@ export default class H5PEditor {
     public contentUserDataManager: ContentUserDataManager;
     public libraryManager: LibraryManager;
     public packageImporter: PackageImporter;
+    /**
+     * The permission system passed to the constructor or one that allows
+     * everything if there was none.
+     */
+    public readonly permissionSystem: IPermissionSystem;
     public temporaryFileManager: TemporaryFileManager;
     private contentMetadataValidator: ValidateFunction;
 
@@ -993,7 +1004,10 @@ export default class H5PEditor {
      * @param dataOrPath the raw data of the h5p package as a buffer or the path
      * of the file in the local filesystem
      * @param user the user who is uploading the package; optional if
-     * onlyInstallLibraries is set to true
+     * onlyInstallLibraries is set to true. IMPORTANT: If you leave out the user
+     * when onlyInstallLibraries is true, the libraries are installed without
+     * checking any permissions! Only do this in trusted code (e.g. setup
+     * scripts) and always pass the user when you process user requests.
      * @param options.onlyInstallLibraries true if content should be disregarded
      * @returns the content information extracted from the package. The metadata
      * and parameters property will be undefined if onlyInstallLibraries was set
@@ -1011,6 +1025,24 @@ export default class H5PEditor {
         parameters?: any;
     }> {
         log.info(`uploading package`);
+
+        if (
+            options?.onlyInstallLibraries &&
+            user &&
+            !(await this.permissionSystem.checkForGeneralAction(
+                user,
+                GeneralPermission.UpdateAndInstallLibraries
+            ))
+        ) {
+            log.error(
+                `User tried to install libraries without proper permissions.`
+            );
+            throw new H5pError(
+                'library-administration-missing-permission',
+                {},
+                403
+            );
+        }
 
         let tempFile: FileResult;
         try {

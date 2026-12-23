@@ -15,7 +15,11 @@ import {
     IFileStats,
     ILibraryName
 } from '../../types';
-import { checkFilename, sanitizeFilename } from './filenameUtils';
+import {
+    checkContentId,
+    checkFilename,
+    sanitizeFilename
+} from './filenameUtils';
 import { hasDependencyOn } from '../../helpers/DependencyChecker';
 import H5pError from '../../helpers/H5pError';
 
@@ -56,6 +60,17 @@ export default class FileContentStorage implements IContentStorage {
      */
     protected getContentPath(): string {
         return this.contentPath;
+    }
+
+    /**
+     * Gets the directory in which a content object is stored. Throws an error
+     * if the content id could point to a different directory.
+     * @param contentId the id of the content object
+     * @returns the path of the directory; it doesn't have to exist
+     */
+    protected getContentDirectory(contentId: ContentId): string {
+        checkContentId(contentId);
+        return path.join(this.getContentPath(), contentId.toString());
     }
 
     /**
@@ -131,20 +146,23 @@ export default class FileContentStorage implements IContentStorage {
             // eslint-disable-next-line no-param-reassign
             id = await this.createContentId();
         }
+        // Must be outside of the try block, as the catch block deletes the
+        // directory.
+        const contentDirectory = this.getContentDirectory(id);
         try {
-            await mkdir(path.join(this.getContentPath(), id.toString()), {
+            await mkdir(contentDirectory, {
                 recursive: true
             });
             await writeFile(
-                path.join(this.getContentPath(), id.toString(), 'h5p.json'),
+                path.join(contentDirectory, 'h5p.json'),
                 JSON.stringify(metadata)
             );
             await writeFile(
-                path.join(this.getContentPath(), id.toString(), 'content.json'),
+                path.join(contentDirectory, 'content.json'),
                 JSON.stringify(content)
             );
         } catch (error) {
-            await rm(path.join(this.getContentPath(), id.toString()), {
+            await rm(contentDirectory, {
                 recursive: true,
                 force: true
             });
@@ -174,8 +192,9 @@ export default class FileContentStorage implements IContentStorage {
         user: IUser
     ): Promise<void> {
         checkFilename(filename);
+        const contentDirectory = this.getContentDirectory(id);
         try {
-            await access(path.join(this.getContentPath(), id.toString()));
+            await access(contentDirectory);
         } catch {
             throw new H5pError(
                 'storage-file-implementations:add-file-content-not-found',
@@ -184,11 +203,7 @@ export default class FileContentStorage implements IContentStorage {
             );
         }
 
-        const fullPath = path.join(
-            this.getContentPath(),
-            id.toString(),
-            filename
-        );
+        const fullPath = path.join(contentDirectory, filename);
         await mkdir(path.dirname(fullPath), { recursive: true });
         const writeStream = createWriteStream(fullPath);
         await promisepipe(stream, writeStream);
@@ -200,10 +215,12 @@ export default class FileContentStorage implements IContentStorage {
      * @returns true if the piece of content exists
      */
     public async contentExists(contentId: ContentId): Promise<boolean> {
+        if (contentId === undefined || contentId === null) {
+            return false;
+        }
+        const contentDirectory = this.getContentDirectory(contentId);
         try {
-            await access(
-                path.join(this.getContentPath(), contentId.toString())
-            );
+            await access(contentDirectory);
             return true;
         } catch {
             return false;
@@ -218,8 +235,9 @@ export default class FileContentStorage implements IContentStorage {
      * @returns
      */
     public async deleteContent(id: ContentId, user?: IUser): Promise<void> {
+        const contentDirectory = this.getContentDirectory(id);
         try {
-            await access(path.join(this.getContentPath(), id.toString()));
+            await access(contentDirectory);
         } catch {
             throw new H5pError(
                 'storage-file-implementations:delete-content-not-found',
@@ -228,7 +246,7 @@ export default class FileContentStorage implements IContentStorage {
             );
         }
 
-        await rm(path.join(this.getContentPath(), id.toString()), {
+        await rm(contentDirectory, {
             recursive: true,
             force: true
         });
@@ -245,8 +263,7 @@ export default class FileContentStorage implements IContentStorage {
     ): Promise<void> {
         checkFilename(filename);
         const absolutePath = path.join(
-            this.getContentPath(),
-            contentId.toString(),
+            this.getContentDirectory(contentId),
             filename
         );
         try {
@@ -272,21 +289,19 @@ export default class FileContentStorage implements IContentStorage {
         filename: string
     ): Promise<boolean> {
         checkFilename(filename);
-        if (contentId !== undefined) {
-            try {
-                await access(
-                    path.join(
-                        this.getContentPath(),
-                        contentId.toString(),
-                        filename
-                    )
-                );
-                return true;
-            } catch {
-                return false;
-            }
+        if (contentId === undefined || contentId === null) {
+            return false;
         }
-        return false;
+        const absolutePath = path.join(
+            this.getContentDirectory(contentId),
+            filename
+        );
+        try {
+            await access(absolutePath);
+            return true;
+        } catch {
+            return false;
+        }
     }
 
     /**
@@ -309,7 +324,7 @@ export default class FileContentStorage implements IContentStorage {
                 404
             );
         }
-        return stat(path.join(this.getContentPath(), id.toString(), filename));
+        return stat(path.join(this.getContentDirectory(id), filename));
     }
 
     /**
@@ -339,7 +354,7 @@ export default class FileContentStorage implements IContentStorage {
             );
         }
         return createReadStream(
-            path.join(this.getContentPath(), id.toString(), filename),
+            path.join(this.getContentDirectory(id), filename),
             {
                 start: rangeStart,
                 end: rangeEnd
@@ -450,10 +465,7 @@ export default class FileContentStorage implements IContentStorage {
         contentId: ContentId,
         user: IUser
     ): Promise<string[]> {
-        const contentDirectoryPath = path.join(
-            this.getContentPath(),
-            contentId.toString()
-        );
+        const contentDirectoryPath = this.getContentDirectory(contentId);
         const contentDirectoryPathLength = contentDirectoryPath.length + 1;
         const absolutePaths = await getAllFiles(
             path.join(contentDirectoryPath)
