@@ -6,8 +6,6 @@ import {
     IRequestWithLanguage
 } from '@lumieducation/h5p-express';
 
-import { escapeHtml } from './utils';
-
 /**
  * @param h5pEditor
  * @param h5pPlayer
@@ -152,7 +150,7 @@ export default function (
             );
         } catch (error) {
             res.status(500).send(
-                `Error deleting content: ${escapeHtml(error.message)}<br/><a href="javascript:window.location=document.referrer">Go Back</a>`
+                `Error deleting content: ${H5P.escapeHtml(error.message)}<br/><a href="javascript:window.location=document.referrer">Go Back</a>`
             );
             return;
         }
