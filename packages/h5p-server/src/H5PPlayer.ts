@@ -25,6 +25,10 @@ import { ContentMetadata } from './ContentMetadata';
 import defaultClientStrings from '../assets/defaultClientStrings.json';
 import englishClientStrings from '../assets/translations/client/en.json';
 import playerAssetList from './playerAssetList.json';
+import {
+    escapeMetadata,
+    serializeParametersForPlayer
+} from './helpers/escapeMetadata';
 import player from './renderers/player';
 import H5pError from './helpers/H5pError';
 import LibraryManager from './LibraryManager';
@@ -446,7 +450,7 @@ export default class H5PPlayer {
                         icon: displayOptions.showH5PIcon
                     },
                     fullScreen: supportsFullscreen ? '1' : '0',
-                    jsonContent: JSON.stringify(parameters),
+                    jsonContent: serializeParametersForPlayer(parameters),
                     library: ContentMetadata.toUbername(metadata),
                     contentUrl: this.urlGenerator.contentFilesUrl(contentId),
                     contentUserData:
@@ -456,7 +460,7 @@ export default class H5PPlayer {
                             contextId,
                             asUserId
                         ),
-                    metadata: {
+                    metadata: escapeMetadata({
                         license: metadata.license || 'U',
                         title: metadata.title || '',
                         defaultLanguage: metadata.language || 'en',
@@ -470,7 +474,7 @@ export default class H5PPlayer {
                         source: metadata.source,
                         yearFrom: metadata.yearFrom,
                         yearTo: metadata.yearTo
-                    },
+                    }),
                     scripts: assets.scripts,
                     styles: assets.styles,
                     url: this.urlGenerator.uniqueContentUrl(contentId),

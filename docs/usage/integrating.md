@@ -72,6 +72,34 @@ h5pEditor.setRenderer(model => /** HTML string or object **/);
 Check out the [default editor renderer](https://github.com/Lumieducation/H5P-Nodejs-library/blob/master/packages/h5p-server/src/renderers/default.ts)
 for inspiration or customization possibilities.
 
+If your custom renderer embeds the integration object in an inline `<script>`
+tag, don't use `JSON.stringify` for this. The integration object contains data
+entered by content authors (e.g. the title), and a value containing `</script>`
+would break out of the script tag (cross-site scripting). Use
+`serializeForInlineScript(model.integration)` instead, which is exported by
+`@lumieducation/h5p-server`. The same applies to custom player renderers and
+custom templates for the HTML exporter. Escape other values that you insert into
+the HTML markup (e.g. the content id) with `escapeHtml(...)`.
+
+The metadata in the integration object of the **player**
+(`integration.contents['cid-...'].metadata` and the metadata of nested content in
+`jsonContent`) is already escaped for use in HTML, as the H5P core inserts it into
+the page as HTML. If you display it as plain text (e.g. the title with
+`textContent` or in React), characters like `<` and `"` can show up as `&lt;` and
+`&quot;`. Get the metadata as it was stored with `H5PEditor.getContent(...)` or
+from your content storage instead (note that the H5P editor itself stores some
+characters as HTML entities). Stored content is not changed.
+
+> **Changed after version 11.0.22:** Earlier versions passed the metadata to the
+> player without escaping it. Check your integration when you update:
+>
+> - If you display metadata from the player's integration object as plain text,
+>   use the stored metadata instead (see above).
+> - If your custom renderer already escapes the metadata itself, remove this.
+>   Otherwise, it is escaped twice and users see entities like `&lt;`.
+> - Names of content in xAPI statements can contain entities if the title
+>   contains `<`, `>` or `"` and wasn't entered in the H5P editor.
+
 You can also use a custom renderer that returns a plain object with the data
 required to display an H5P editor instead of HTML markup. If you return this
 data to the browser as a response to an Ajax call, you can also create Single

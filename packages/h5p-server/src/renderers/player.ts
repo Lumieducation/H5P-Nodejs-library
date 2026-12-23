@@ -1,3 +1,5 @@
+import escapeHtml from '../helpers/escapeHtml';
+import serializeForInlineScript from '../helpers/serializeForInlineScript';
 import { IPlayerModel } from '../types';
 
 export default (model: IPlayerModel): string => `<!doctype html>
@@ -13,11 +15,11 @@ export default (model: IPlayerModel): string => `<!doctype html>
         .join('\n    ')}
 
     <script>
-        window.H5PIntegration = ${JSON.stringify(model.integration, null, 2)};
+        window.H5PIntegration = ${serializeForInlineScript(model.integration, 2)};
     </script>
 </head>
 <body>
-    <div class="h5p-content" data-content-id="${model.contentId}"></div>
-    <a href="${model.downloadPath}">Download</button>
+    <div class="h5p-content" data-content-id="${escapeHtml(model.contentId)}"></div>
+    <a href="${escapeHtml(model.downloadPath)}">Download</button>
 </body>
 </html>`;

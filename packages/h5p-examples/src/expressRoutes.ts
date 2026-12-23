@@ -71,7 +71,7 @@ export default function (
                 res.send(h5pPage);
                 res.status(200).end();
             } catch (error) {
-                res.status(500).end(error.message);
+                res.status(500).type('text/plain').send(error.message);
             }
         }
     );
@@ -149,10 +149,9 @@ export default function (
                 req.user
             );
         } catch (error) {
-            res.send(
-                `Error deleting content: ${error.message}<br/><a href="javascript:window.location=document.referrer">Go Back</a>`
+            res.status(500).send(
+                `Error deleting content: ${H5P.escapeHtml(error.message)}<br/><a href="javascript:window.location=document.referrer">Go Back</a>`
             );
-            res.status(500).end();
             return;
         }
 

@@ -1,4 +1,8 @@
-import { IIntegration } from '@lumieducation/h5p-server';
+import {
+    escapeHtml,
+    IIntegration,
+    serializeForInlineScript
+} from '@lumieducation/h5p-server';
 
 export default (
     integration: IIntegration,
@@ -11,7 +15,7 @@ export default (
 <html class="h5p-iframe">
     <head>
         <meta charset="utf-8">                    
-        <script>H5PIntegration = ${JSON.stringify({
+        <script>H5PIntegration = ${serializeForInlineScript({
             ...integration,
             baseUrl: '.',
             url: '.',
@@ -23,6 +27,6 @@ export default (
         <style>${stylesBundle}</style>
     </head>
     <body>
-        <div class="h5p-content lag" data-content-id="${contentId}"></div>                
+        <div class="h5p-content lag" data-content-id="${escapeHtml(contentId)}"></div>                
     </body>
 </html>`;

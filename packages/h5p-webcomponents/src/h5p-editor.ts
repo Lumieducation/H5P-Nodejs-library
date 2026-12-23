@@ -1,7 +1,7 @@
 import type { IEditorModel, IContentMetadata } from '@lumieducation/h5p-server';
 
 import { mergeH5PIntegration } from './h5p-utils';
-import { addScripts } from './dom-utils';
+import { addScripts, showLoadError } from './dom-utils';
 
 declare global {
     /**
@@ -383,7 +383,7 @@ export class H5PEditorComponent extends HTMLElement {
                 throw new Error('No editor model was returned.');
             }
         } catch (error) {
-            this.root.innerHTML = `<p>Error loading H5P content from server: ${error.message}`;
+            showLoadError(this.root, error);
             return;
         }
 

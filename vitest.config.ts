@@ -9,6 +9,7 @@ export default defineConfig({
         clearMocks: true,
         include: [
             'packages/h5p-server/test/**/*.test.ts',
+            'packages/h5p-examples/test/**/*.test.ts',
             'packages/h5p-express/test/**/*.test.ts',
             'packages/h5p-svg-sanitizer/test/**/*.test.ts',
             'packages/h5p-webcomponents/test/**/*.test.ts'
@@ -17,7 +18,6 @@ export default defineConfig({
             '**/node_modules/**',
             '**/h5p-mongos3/**',
             '**/h5p-html-exporter/**',
-            '**/h5p-examples/**',
             '**/integration/**'
         ],
         coverage: {

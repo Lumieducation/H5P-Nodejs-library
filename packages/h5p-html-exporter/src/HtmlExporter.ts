@@ -20,6 +20,7 @@ import {
     H5PPlayer,
     ContentFileScanner,
     LibraryManager,
+    serializeForInlineScript,
     streamToString,
     IIntegration,
     ITranslationFunction
@@ -802,7 +803,7 @@ export default class HtmlExporter {
             // as data urls. (needed for resource files of H5P.BranchingScenario)
             if (Object.keys(unusedFiles).length) {
                 scriptsBundle = scriptsBundle.concat(
-                    ` var furtherH5PInlineResources=${JSON.stringify(
+                    ` var furtherH5PInlineResources=${serializeForInlineScript(
                         unusedFiles
                     )};`,
                     getLibraryFilePathOverrideScript

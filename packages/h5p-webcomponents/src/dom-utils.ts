@@ -139,3 +139,16 @@ export function addStylesheets(styles: string[], target: HTMLElement): void {
         target.appendChild(stylesheet);
     }
 }
+
+/**
+ * Replaces the contents of an element with a message that the H5P content could
+ * not be loaded. The error message is displayed as text and not as HTML, as it
+ * can contain data that isn't trustworthy.
+ * @param root the element in which to display the message
+ * @param error the error that occurred
+ */
+export function showLoadError(root: HTMLElement, error: Error): void {
+    const paragraph = document.createElement('p');
+    paragraph.textContent = `Error loading H5P content from server: ${error.message}`;
+    root.replaceChildren(paragraph);
+}

@@ -12,6 +12,7 @@ export default [
     {
         ignores: [
             'typedoc/',
+            '.claude/worktrees/',
             '**/build/',
             '**/build-ide/',
             '**/coverage/',

@@ -1,5 +1,17 @@
 import * as H5P from '@lumieducation/h5p-server';
 
+/**
+ * Escapes a title for use in HTML. The H5P editor already stores some characters
+ * in titles as HTML entities (e.g. `O&#039;Brien`), so we must not escape these a
+ * second time.
+ */
+function escapeTitle(title: string): string {
+    return H5P.escapeHtml(title).replace(
+        /&amp;(#\d+|#x[\da-f]+|[a-z][\da-z]*);/gi,
+        '&$1;'
+    );
+}
+
 export default function render(
     editor: H5P.H5PEditor
 ): (req: any, res: any) => any {
@@ -40,40 +52,40 @@ export default function render(
                             `<div class="list-group-item">
                                 <div class="d-flex w-10">
                                     <div class="me-auto p-2 align-self-center">
-                                        <a href="${editor.config.baseUrl}${editor.config.playUrl}/${content.id}">
-                                            <h5>${content.content.title}</h5>
+                                        <a href="${editor.config.baseUrl}${editor.config.playUrl}/${H5P.escapeHtml(content.id)}">
+                                            <h5>${escapeTitle(content.content.title)}</h5>
                                         </a>
                                         <div class="small d-flex">                                            
                                             <div class="me-2">
                                                 <span class="fa fa-book-open"></span>
-                                                ${content.content.mainLibrary}
+                                                ${H5P.escapeHtml(content.content.mainLibrary)}
                                             </div>
                                             <div class="me-2">
                                                 <span class="fa fa-fingerprint"></span>
-                                                ${content.id}
+                                                ${H5P.escapeHtml(content.id)}
                                             </div>
                                         </div>
                                     </div>
                                     <div class="p-2">                                        
-                                        <a class="btn btn-secondary" href="${editor.config.baseUrl}/edit/${content.id}">
+                                        <a class="btn btn-secondary" href="${editor.config.baseUrl}/edit/${H5P.escapeHtml(content.id)}">
                                             <span class="fa fa-pencil-alt m-1"></span>
                                             edit
                                         </a>
                                     </div>
                                     <div class="p-2">
-                                        <a class="btn btn-info" href="${editor.config.baseUrl}${editor.config.downloadUrl}/${content.id}">
+                                        <a class="btn btn-info" href="${editor.config.baseUrl}${editor.config.downloadUrl}/${H5P.escapeHtml(content.id)}">
                                             <span class="fa fa-file-download m-1"></span>
                                             download
                                         </a>
                                     </div>
                                     <div class="p-2">
-                                        <a class="btn btn-info" href="${editor.config.baseUrl}/html/${content.id}">
+                                        <a class="btn btn-info" href="${editor.config.baseUrl}/html/${H5P.escapeHtml(content.id)}">
                                             <span class="fa fa-file-download m-1"></span>
                                             download HTML
                                         </a>
                                     </div>
                                     <div class="p-2">
-                                        <a class="btn btn-danger" href="${editor.config.baseUrl}/delete/${content.id}">
+                                        <a class="btn btn-danger" href="${editor.config.baseUrl}/delete/${H5P.escapeHtml(content.id)}">
                                             <span class="fa fa-trash-alt m-1"></span>
                                             delete
                                         </a>
