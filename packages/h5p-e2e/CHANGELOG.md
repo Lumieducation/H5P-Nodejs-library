@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.23](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.22...v11.0.23) (2026-12-23)
+
+### Bug Fixes
+
+- prevent stored XSS through content metadata and inline scripts ([#4777](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4777)) ([37401df](https://github.com/Lumieducation/H5P-Nodejs-library/commit/37401df0a9a4a406cbc642914380dcd8ecb08802))
+
 ## [11.0.11](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.10...v11.0.11) (2026-12-19)
 
 ### Bug Fixes
