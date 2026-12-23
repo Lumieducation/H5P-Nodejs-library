@@ -171,7 +171,9 @@ Where to look for common tasks (all paths relative to `packages/`):
 
 CI runs on GitHub Actions (`.github/workflows/ci.yml`). After the required
 checks pass on `master`, the `release` job uses Lerna to version the packages
-and publish them to npm using OIDC Trusted Publishing.
+and publish them to npm using OIDC Trusted Publishing. Merging into `master` is
+therefore a release; there is no release branch. See
+`docs/development/releasing.md`.
 
 
 ## Git Hooks & Commits

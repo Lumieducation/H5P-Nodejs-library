@@ -92,7 +92,7 @@ const storage = new MongoS3ContentStorage(
 
 ## Using MongoS3ContentStorage in the example
 
-The [example Express application](https://github.com/Lumieducation/H5P-Nodejs-library/blob/release/packages/h5p-examples/src/express.ts) can be
+The [example Express application](https://github.com/Lumieducation/H5P-Nodejs-library/blob/master/packages/h5p-examples/src/express.ts) can be
 configured to use the MongoDB/S3 storage by setting the environment variables
 from above and these additional variables:
 
@@ -158,7 +158,7 @@ contentFilesUrlPlayerOverride = 'https://s3server.com/bucket/{{contentId}}';
 ## Developing and testing
 
 There are automated tests in
-[`/test/implementation/db/MongoS3ContentStorage.test.ts`](https://github.com/Lumieducation/H5P-Nodejs-library/blob/release/packages/h5p-mongos3/test/MongoS3ContentStorage.test.ts).
+[`/test/implementation/db/MongoS3ContentStorage.test.ts`](https://github.com/Lumieducation/H5P-Nodejs-library/blob/master/packages/h5p-mongos3/test/MongoS3ContentStorage.test.ts).
 However, these tests will not be called automatically when you run `npm run
 test` or other test calls. The reason is that the tests require a running
 MongoDB and S3 instance and thus need more extensive setup. To manually execute
@@ -166,7 +166,7 @@ the tests call `npm run test:h5p-mongos3`.
 
 To quickly get a functioning MongoDB and S3 instance, you can use the [Docker
 Compose file in the scripts
-directory](https://github.com/Lumieducation/H5P-Nodejs-library/blob/release/scripts/mongo-s3-docker-compose.yml)
+directory](https://github.com/Lumieducation/H5P-Nodejs-library/blob/master/scripts/mongo-s3-docker-compose.yml)
 like this (you obviously must install
 [Docker](https://docs.docker.com/engine/install/) and [Docker
 Compose](https://docs.docker.com/compose/install/) first):
