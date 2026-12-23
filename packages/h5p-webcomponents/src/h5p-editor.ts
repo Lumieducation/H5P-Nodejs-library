@@ -232,8 +232,17 @@ export class H5PEditorComponent extends HTMLElement {
         }
 
         // Get parameters (and also validates them as a side effect)
-        const params = this.editorInstance.getParams();
-        if (!params.params) {
+        let params: { params?: unknown };
+        try {
+            params = this.editorInstance.getParams();
+        } catch (cause) {
+            this.dispatchAndThrowError(
+                'validation-error',
+                'Could not read the editor parameters.',
+                { cause }
+            );
+        }
+        if (!params?.params) {
             this.dispatchAndThrowError(
                 'validation-error',
                 'The parameters entered by the user are invalid.'
@@ -307,8 +316,13 @@ export class H5PEditorComponent extends HTMLElement {
      * message starts with the eventName.
      * @param eventName
      * @param message
+     * @param options Options for the rejected error only.
      */
-    private dispatchAndThrowError(eventName: string, message: string): void {
+    private dispatchAndThrowError(
+        eventName: string,
+        message: string,
+        options?: ErrorOptions
+    ): never {
         this.dispatchEvent(
             new CustomEvent(eventName, {
                 detail: {
@@ -316,7 +330,7 @@ export class H5PEditorComponent extends HTMLElement {
                 }
             })
         );
-        throw new Error(`${eventName}: ${message}`);
+        throw new Error(`${eventName}: ${message}`, options);
     }
 
     /**
