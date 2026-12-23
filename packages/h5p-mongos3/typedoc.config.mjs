@@ -6,6 +6,7 @@ const config = {
     ],
     alwaysCreateEntryPointModule: false,
     out: "doc",
+    tsconfig: "./tsconfig.build.json",
     externalPattern: [
         "**/node_modules/**", "**/packages/!(h5p-mongos3)/**"
     ],

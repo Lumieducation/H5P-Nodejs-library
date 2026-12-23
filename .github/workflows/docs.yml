@@ -1,0 +1,63 @@
+name: Docs
+
+# Builds the TypeDoc site on every relevant push, so that errors surface on the
+# PR, and deploys it to GitHub Pages from master.
+on:
+    push:
+        branches:
+            - '**'
+        paths:
+            - '.github/workflows/docs.yml'
+            - 'docs/**'
+            - 'package-lock.json'
+            - 'packages/*/docs/**'
+            - 'packages/*/README.md'
+            - 'packages/*/src/**'
+            - 'packages/*/tsconfig*.json'
+            - 'packages/*/typedoc.config.mjs'
+            - 'tsconfig*.json'
+            - 'typedoc.config.mjs'
+    workflow_dispatch:
+
+env:
+    NODE_VERSION: '24.19.0'
+
+permissions:
+    contents: read
+
+jobs:
+    build:
+        runs-on: ubuntu-latest
+        steps:
+            - uses: actions/checkout@v4
+            - uses: actions/setup-node@v4
+              with:
+                  node-version: ${{ env.NODE_VERSION }}
+                  cache: npm
+            - run: npm ci
+            # The packages resolve each other through their built type
+            # declarations.
+            - run: npm run build
+            - run: npx typedoc
+            - uses: actions/upload-pages-artifact@v5
+              if: github.ref == 'refs/heads/master'
+              with:
+                  path: ./typedoc
+
+    deploy:
+        needs: build
+        if: github.ref == 'refs/heads/master'
+        runs-on: ubuntu-latest
+        # Don't interrupt a running deployment.
+        concurrency:
+            group: pages
+            cancel-in-progress: false
+        permissions:
+            pages: write
+            id-token: write
+        environment:
+            name: github-pages
+            url: ${{ steps.deployment.outputs.page_url }}
+        steps:
+            - id: deployment
+              uses: actions/deploy-pages@v5

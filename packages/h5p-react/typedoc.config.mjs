@@ -2,6 +2,7 @@
 const config = {
     entryPoints: ["./src/index.ts"],
     out: "doc",
+    tsconfig: "./tsconfig.es2015.json",
     compilerOptions: {
         resolveJsonModule: true,
     },
