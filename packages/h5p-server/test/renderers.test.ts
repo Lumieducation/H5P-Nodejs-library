@@ -48,7 +48,10 @@ describe('default renderers', () => {
 
         expect(html).not.toContain('<script>window.xss');
         const content = evaluateIntegration(html).contents['cid-foo'];
-        expect(content.metadata.title).toEqual(payload);
+        // Metadata is also escaped, as the H5P core displays it as HTML.
+        expect(content.metadata.title).toEqual(
+            payload.replaceAll('<', '&lt;').replaceAll('>', '&gt;')
+        );
         expect(JSON.parse(content.jsonContent)).toEqual({ text: payload });
     });
 
