@@ -9,7 +9,6 @@ const config = {
         "packages/h5p-react",
         "packages/h5p-redis-lock",
         "packages/h5p-server",
-        "packages/h5p-shared-state-server",
         "packages/h5p-svg-sanitizer",
         "packages/h5p-webcomponents"
     ],
