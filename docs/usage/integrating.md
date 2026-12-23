@@ -78,7 +78,17 @@ entered by content authors (e.g. the title), and a value containing `</script>`
 would break out of the script tag (cross-site scripting). Use
 `serializeForInlineScript(model.integration)` instead, which is exported by
 `@lumieducation/h5p-server`. The same applies to custom player renderers and
-custom templates for the HTML exporter.
+custom templates for the HTML exporter. Escape other values that you insert into
+the HTML markup (e.g. the content id) with `escapeHtml(...)`.
+
+The metadata in the integration object of the **player**
+(`integration.contents['cid-...'].metadata` and the metadata of nested content in
+`jsonContent`) is already escaped for use in HTML, as the H5P core inserts it into
+the page as HTML. If you display it as plain text (e.g. the title with
+`textContent` or in React), characters like `<` show up as `&lt;`. Get the
+metadata as it was stored with `H5PEditor.getContent(...)` or from your content
+storage instead (note that the H5P editor itself stores some characters as HTML
+entities). Stored content is not changed.
 
 You can also use a custom renderer that returns a plain object with the data
 required to display an H5P editor instead of HTML markup. If you return this

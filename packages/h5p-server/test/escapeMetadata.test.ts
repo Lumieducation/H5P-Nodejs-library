@@ -55,13 +55,32 @@ describe('escapeMetadata', () => {
             'https://example.org/" onclick="x',
             'https://example.org/&quot; onclick=&quot;x'
         ],
-        ['My book & me', 'My book &amp; me'],
-        ['javascript:alert(1)', ''],
-        [' java\tscript:alert(1)', ''],
-        ['java&#115;cript:alert(1)', 'java&amp;#115;cript:alert(1)'],
-        ['data:text/html,x', '']
-    ])('makes the source %j safe', (source, expected) => {
+        ['My book & me', 'My book & me'],
+        ['<b>Book</b>', '&lt;b&gt;Book&lt;/b&gt;'],
+        // The H5P editor stores texts with entities.
+        ['O&#039;Reilly &quot;x&quot;', 'O&#039;Reilly &quot;x&quot;'],
+        ['Book&#x110000;', 'Book&#x110000;']
+    ])('keeps the source %j readable', (source, expected) => {
         expect(escapeMetadata({ source })).toEqual({ source: expected });
+    });
+
+    it.each([
+        'javascript:alert(1)',
+        ' java\tscript:alert(1)',
+        'java&#115;cript:alert(1)',
+        'java&#x73;cript:alert(1)',
+        'java&Tab;script&colon;alert(1)',
+        'java&NewLine;script&#58alert(1)',
+        'data:text/html,x',
+        'vbscript:x',
+        'Data: World Bank, 2020',
+        'JavaScript: The Good Parts'
+    ])('keeps the text of the source %j but breaks the link', (source) => {
+        const once = escapeMetadata({ source });
+        // Zero-width spaces are not allowed in URL schemes and not trimmed.
+        expect(once).toEqual({ source: `\u200b${source}` });
+        // Escaped metadata can end up in stored content by copy & paste.
+        expect(escapeMetadata(once)).toEqual(once);
     });
 });
 
@@ -117,6 +136,38 @@ describe('serializeParametersForPlayer', () => {
         expect(parameters).toEqual(original);
         expect(serializeParametersForPlayer(undefined)).toBeUndefined();
     });
+});
+
+describe('serializeParametersForPlayer with manipulated content', () => {
+    const serialize = (parameters: any): any =>
+        JSON.parse(serializeParametersForPlayer(parameters));
+
+    it('escapes alternative texts that are not strings', () => {
+        const image = (alt: any): any => ({
+            metadata: { license: 'CC BY' },
+            params: { contentName: 'Image', alt, file: { path: 'a.png' } }
+        });
+        expect(
+            serialize([
+                image(['x" onload="y', ['"', 1]]),
+                image({ text: 'a' }),
+                image(null)
+            ])
+        ).toEqual([
+            image(['x&quot; onload=&quot;y', ['&quot;', 1]]),
+            image({ text: 'a' }),
+            image(null)
+        ]);
+    });
+
+    it.each([{}, { copyright: 'x' }, { copyright: { license: 'U' } }])(
+        'escapes the path of images with %j',
+        (extra) => {
+            expect(
+                serialize({ image: { path: 'a.png" onload="x', ...extra } })
+            ).toEqual({ image: { path: 'a.png%22 onload=%22x', ...extra } });
+        }
+    );
 });
 
 describe('H5PPlayer', () => {

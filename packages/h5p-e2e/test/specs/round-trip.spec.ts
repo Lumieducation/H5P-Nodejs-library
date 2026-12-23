@@ -3,7 +3,13 @@ import os from 'os';
 import path from 'path';
 import yauzl from 'yauzl-promise';
 
-import { test, expect, seedLibraries, getStateResetter } from '../fixtures';
+import {
+    test,
+    expect,
+    seedLibraries,
+    getStateResetter,
+    readVendoredLibraryVersion
+} from '../fixtures';
 
 import EditorPage from '../pages/EditorPage';
 import PlayerPage from '../pages/PlayerPage';
@@ -175,6 +181,96 @@ test.describe('Round trip: copy in player & paste in editor', () => {
         await editor.openMetadata();
         await expect(titleInput).toHaveValue(title);
         await expect(authors).toContainText(author);
+    });
+});
+
+test.describe('Round trip: sources of nested content', () => {
+    test('displays sources that are not URLs and keeps them when copying', async ({
+        page,
+        request,
+        baseURL
+    }) => {
+        const { major, minor } = await readVendoredLibraryVersion('H5P.Blanks');
+        const response = await request.post('/h5p/new', {
+            data: {
+                library: `H5P.Blanks ${major}.${minor}`,
+                params: {
+                    params: {
+                        media: {
+                            type: {
+                                library: 'H5P.Image 1.1',
+                                metadata: {
+                                    contentType: 'Image',
+                                    license: 'CC BY',
+                                    licenseVersion: '4.0',
+                                    title: 'Image',
+                                    // The editor stores quotes as entities.
+                                    source: 'Data: O&#039;Reilly &quot;Big&quot; Book'
+                                },
+                                params: {
+                                    alt: 'Logo',
+                                    contentName: 'Image',
+                                    decorative: false,
+                                    file: {
+                                        height: 10,
+                                        mime: 'image/gif',
+                                        path: `${baseURL}/h5p/core/images/throbber.gif`,
+                                        width: 10
+                                    }
+                                },
+                                subContentId:
+                                    'b0a4d3f2-6f0c-4c55-9a55-1f4a3f4f1c11'
+                            }
+                        },
+                        questions: ['The capital of Sweden is *Stockholm*.'],
+                        text: 'Fill in the missing word.'
+                    },
+                    metadata: {
+                        defaultLanguage: 'en',
+                        embedTypes: ['div'],
+                        language: 'und',
+                        license: 'U',
+                        mainLibrary: 'H5P.Blanks',
+                        preloadedDependencies: [
+                            {
+                                machineName: 'H5P.Blanks',
+                                majorVersion: major,
+                                minorVersion: minor
+                            }
+                        ],
+                        title: 'Nested source'
+                    }
+                }
+            }
+        });
+        expect(response.ok()).toBe(true);
+        const { contentId } = await response.json();
+
+        const editor = new EditorPage(page);
+        const player = new PlayerPage(page);
+        const expectSourceInRightsOfUse = async (): Promise<void> => {
+            await page.locator('.h5p-copyrights button').click();
+            const link = page.locator('.h5p-media-copyright a', {
+                hasText: 'Data: O\'Reilly "Big" Book'
+            });
+            await expect(link).toBeVisible();
+            expect(
+                await link.evaluate((a: HTMLAnchorElement) => a.protocol)
+            ).toMatch(/^https?:$/);
+        };
+
+        await player.goto(contentId);
+        await expectSourceInRightsOfUse();
+
+        await page.reload();
+        await player.reuseButton.click();
+        await page.locator('.h5p-copy-button').click();
+        await editor.gotoNew();
+        await editor.chooseContentType('Fill in the Blanks');
+        await editor.waitForContentForm('.field-name-text .ckeditor');
+        await editor.pasteContent();
+        await editor.save();
+        await expectSourceInRightsOfUse();
     });
 });
 
