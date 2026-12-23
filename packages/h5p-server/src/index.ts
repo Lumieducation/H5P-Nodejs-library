@@ -15,6 +15,7 @@ import UrlGenerator from './UrlGenerator';
 import AggregateH5pError from './helpers/AggregateH5pError';
 import AjaxErrorResponse from './helpers/AjaxErrorResponse';
 import AjaxSuccessResponse from './helpers/AjaxSuccessResponse';
+import escapeHtml from './helpers/escapeHtml';
 import H5pError from './helpers/H5pError';
 import Logger from './helpers/Logger';
 import serializeForInlineScript from './helpers/serializeForInlineScript';
@@ -156,6 +157,7 @@ export {
     Logger,
     MalwareScanResult,
     PackageExporter,
+    escapeHtml,
     serializeForInlineScript,
     SimpleLockProvider,
     streamToString,

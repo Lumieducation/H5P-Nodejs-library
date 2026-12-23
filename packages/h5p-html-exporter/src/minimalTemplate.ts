@@ -1,4 +1,5 @@
 import {
+    escapeHtml,
     IIntegration,
     serializeForInlineScript
 } from '@lumieducation/h5p-server';
@@ -26,6 +27,6 @@ export default (
         <style>${stylesBundle}</style>
     </head>
     <body>
-        <div class="h5p-content lag" data-content-id="${contentId}"></div>                
+        <div class="h5p-content lag" data-content-id="${escapeHtml(contentId)}"></div>                
     </body>
 </html>`;

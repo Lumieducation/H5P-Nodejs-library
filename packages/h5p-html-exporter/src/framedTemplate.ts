@@ -1,4 +1,5 @@
 import {
+    escapeHtml,
     IIntegration,
     serializeForInlineScript
 } from '@lumieducation/h5p-server';
@@ -23,16 +24,16 @@ export default (
         })};
 
         if (new URLSearchParams(window.location.search).get('embed') == 'true') {
-            H5PIntegration.contents['cid-' + '${contentId}'].displayOptions.embed = false;
+            H5PIntegration.contents[${serializeForInlineScript(`cid-${contentId}`)}].displayOptions.embed = false;
         } else {
-            H5PIntegration.contents['cid-' + '${contentId}'].embedCode = '<iframe src="' + window.location.protocol + "//" + window.location.host + window.location.pathname + '?embed=true' + '" width=":w" height=":h" frameborder="0" allowfullscreen="allowfullscreen"></iframe>';
-            H5PIntegration.contents['cid-' + '${contentId}'].resizeCode = '';
+            H5PIntegration.contents[${serializeForInlineScript(`cid-${contentId}`)}].embedCode = '<iframe src="' + window.location.protocol + "//" + window.location.host + window.location.pathname + '?embed=true' + '" width=":w" height=":h" frameborder="0" allowfullscreen="allowfullscreen"></iframe>';
+            H5PIntegration.contents[${serializeForInlineScript(`cid-${contentId}`)}].resizeCode = '';
         }
             
         ${scriptsBundle}</script>
         <style>${stylesBundle}</style>
     </head>
     <body>
-        <div class="h5p-content lag" data-content-id="${contentId}"></div>                
+        <div class="h5p-content lag" data-content-id="${escapeHtml(contentId)}"></div>                
     </body>
 </html>`;

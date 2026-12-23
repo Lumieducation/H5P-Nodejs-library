@@ -15,7 +15,7 @@
  * @returns the JSON string without any `<` characters
  */
 export default function serializeForInlineScript(
-    value: object,
+    value: object | string,
     space?: string | number
 ): string {
     return JSON.stringify(value, null, space).replace(/</g, '\\u003c');

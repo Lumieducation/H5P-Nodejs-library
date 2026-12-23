@@ -38,4 +38,40 @@ describe.each([
         expect(content.metadata.title).toEqual(payload);
         expect(JSON.parse(content.jsonContent)).toEqual({ text: payload });
     });
+
+    it.each(['?embed=true', ''])(
+        'escapes the content id (query: "%s")',
+        (search) => {
+            const contentId = `'"></script><img src=x>`;
+            const html = template(
+                {
+                    contents: { [`cid-${contentId}`]: { displayOptions: {} } }
+                } as any,
+                '',
+                '',
+                contentId
+            );
+            expect(html).not.toContain('<img');
+            expect(html).toContain(
+                'data-content-id="&#39;&quot;&gt;&lt;/script&gt;&lt;img src=x&gt;"'
+            );
+
+            const script = html.split(/<script>/i)[1].split(/<\/script/i)[0];
+            const context: any = {
+                URLSearchParams,
+                window: {
+                    location: {
+                        host: 'example.org',
+                        pathname: '/',
+                        protocol: 'https:',
+                        search
+                    }
+                }
+            };
+            runInNewContext(script, context);
+            expect(Object.keys(context.H5PIntegration.contents)).toEqual([
+                `cid-${contentId}`
+            ]);
+        }
+    );
 });

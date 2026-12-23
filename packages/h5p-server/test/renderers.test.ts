@@ -2,6 +2,7 @@ import { runInNewContext } from 'vm';
 
 import H5PEditor from '../src/H5PEditor';
 import H5PPlayer from '../src/H5PPlayer';
+import escapeHtml from '../src/helpers/escapeHtml';
 import serializeForInlineScript from '../src/helpers/serializeForInlineScript';
 import H5PConfig from '../src/implementation/H5PConfig';
 import defaultEditorRenderer from '../src/renderers/default';
@@ -34,7 +35,29 @@ describe('serializeForInlineScript', () => {
     });
 });
 
+describe('escapeHtml', () => {
+    it('escapes all characters with a special meaning', () => {
+        expect(escapeHtml(`<a b="c" d='e'>&amp;`)).toEqual(
+            '&lt;a b=&quot;c&quot; d=&#39;e&#39;&gt;&amp;amp;'
+        );
+        expect(escapeHtml(undefined)).toEqual('');
+    });
+});
+
 describe('default renderers', () => {
+    it('player: does not let the content id break out of attributes', async () => {
+        const html = await new H5PPlayer(
+            undefined,
+            undefined,
+            new H5PConfig(undefined)
+        ).render('"><img src=x>', new User(), 'en', {
+            parametersOverride: {},
+            metadataOverride: { title: 'x' } as any
+        });
+        expect(html).not.toContain('<img');
+        expect(html).toContain('data-content-id="&quot;&gt;&lt;img src=x&gt;"');
+    });
+
     it('player: does not let content break out of the script tag', async () => {
         const player = new H5PPlayer(
             undefined,
