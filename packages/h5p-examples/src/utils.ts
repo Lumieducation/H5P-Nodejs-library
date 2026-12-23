@@ -75,3 +75,17 @@ export async function clearTempFiles(
         )
     );
 }
+
+/**
+ * Escapes a value so that it can be used in HTML text and in quoted attributes.
+ * Use it for everything that
+ * comes from users (e.g. content titles or ids in URLs).
+ */
+export function escapeHtml(value: unknown): string {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}

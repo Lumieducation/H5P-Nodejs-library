@@ -1,17 +1,6 @@
 import * as H5P from '@lumieducation/h5p-server';
 
-/**
- * Escapes a value so that it can be used in HTML text and in quoted attributes.
- * Content titles are entered by authors and must not be interpreted as HTML.
- */
-function escapeHtml(value: unknown): string {
-    return String(value ?? '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
-}
+import { escapeHtml } from './utils';
 
 export default function render(
     editor: H5P.H5PEditor

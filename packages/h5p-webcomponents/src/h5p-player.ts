@@ -1,7 +1,7 @@
 import type { IPlayerModel } from '@lumieducation/h5p-server';
 
 import { mergeH5PIntegration, removeUnusedContent } from './h5p-utils';
-import { addScripts, addStylesheets } from './dom-utils';
+import { addScripts, addStylesheets, showLoadError } from './dom-utils';
 import { IH5P, IH5PInstance } from './h5p-types';
 
 export interface IxAPIEvent {
@@ -454,7 +454,7 @@ export class H5PPlayerComponent extends HTMLElement {
                 readOnlyState === 'true'
             );
         } catch (error) {
-            this.root.innerHTML = `<p>Error loading H5P content from server: ${error.message}</p>`;
+            showLoadError(this.root, error);
             return;
         }
 
@@ -545,10 +545,16 @@ export class H5PPlayerComponent extends HTMLElement {
 
         const h5pIFrameWrapper = document.createElement('div');
         h5pIFrameWrapper.className = `h5p-iframe-wrapper`;
-        h5pIFrameWrapper.innerHTML = `<iframe id="h5p-iframe-${playerModel.contentId}"
-        class="h5p-iframe" data-content-id="${playerModel.contentId}"
-        style="height:1px" src="about:blank" frameBorder="0" scrolling="no"
-        title="H5P"></iframe>`;
+        const h5pIFrame = document.createElement('iframe');
+        h5pIFrame.id = `h5p-iframe-${playerModel.contentId}`;
+        h5pIFrame.className = 'h5p-iframe';
+        h5pIFrame.dataset.contentId = playerModel.contentId;
+        h5pIFrame.style.height = '1px';
+        h5pIFrame.src = 'about:blank';
+        h5pIFrame.setAttribute('frameborder', '0');
+        h5pIFrame.setAttribute('scrolling', 'no');
+        h5pIFrame.title = 'H5P';
+        h5pIFrameWrapper.appendChild(h5pIFrame);
         this.root.appendChild(h5pIFrameWrapper);
     }
 }
