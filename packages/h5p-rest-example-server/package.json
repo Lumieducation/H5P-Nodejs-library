@@ -1,6 +1,6 @@
 {
     "name": "@lumieducation/h5p-rest-example-server",
-    "version": "11.0.20",
+    "version": "11.0.21",
     "private": true,
     "description": "",
     "main": "src/index.ts",
@@ -17,7 +17,7 @@
         "@dr.pogodin/csurf": "^1.14.1",
         "@keyv/redis": "^5.1.6",
         "@lumieducation/h5p-clamav-scanner": "^11.0.20",
-        "@lumieducation/h5p-express": "^11.0.20",
+        "@lumieducation/h5p-express": "^11.0.21",
         "@lumieducation/h5p-mongos3": "^11.0.20",
         "@lumieducation/h5p-server": "^11.0.20",
         "@lumieducation/h5p-svg-sanitizer": "^11.0.20",
