@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.19](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.18...v11.0.19) (2026-12-23)
+
+### Bug Fixes
+
+- **h5p-webcomponents:** report validation failures when editor parameters are unavailable ([#4771](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4771)) ([c2221fc](https://github.com/Lumieducation/H5P-Nodejs-library/commit/c2221fc26f7c1bd35a4f81e6786b14575a813181))
+
 ## [11.0.15](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.14...v11.0.15) (2026-12-20)
 
 **Note:** Version bump only for package @lumieducation/h5p-webcomponents

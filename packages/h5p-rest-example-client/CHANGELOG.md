@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.19](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.18...v11.0.19) (2026-12-23)
+
+**Note:** Version bump only for package @lumieducation/h5p-rest-example-client
+
 ## [11.0.18](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.17...v11.0.18) (2026-12-22)
 
 ### Bug Fixes

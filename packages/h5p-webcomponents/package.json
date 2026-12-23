@@ -1,6 +1,6 @@
 {
     "name": "@lumieducation/h5p-webcomponents",
-    "version": "11.0.15",
+    "version": "11.0.19",
     "engines": {
         "node": ">=22.12.0",
         "npm": ">=9.0.0"
