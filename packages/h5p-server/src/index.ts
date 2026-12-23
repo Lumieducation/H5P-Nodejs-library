@@ -17,6 +17,7 @@ import AjaxErrorResponse from './helpers/AjaxErrorResponse';
 import AjaxSuccessResponse from './helpers/AjaxSuccessResponse';
 import H5pError from './helpers/H5pError';
 import Logger from './helpers/Logger';
+import serializeForInlineScript from './helpers/serializeForInlineScript';
 import { streamToString } from './helpers/StreamHelpers';
 import H5PConfig from './implementation/H5PConfig';
 import InMemoryStorage from './implementation/InMemoryStorage';
@@ -155,6 +156,7 @@ export {
     Logger,
     MalwareScanResult,
     PackageExporter,
+    serializeForInlineScript,
     SimpleLockProvider,
     streamToString,
     TemporaryFileManager,

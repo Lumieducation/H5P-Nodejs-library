@@ -1,3 +1,4 @@
+import serializeForInlineScript from '../helpers/serializeForInlineScript';
 import { IPlayerModel } from '../types';
 
 export default (model: IPlayerModel): string => `<!doctype html>
@@ -13,7 +14,7 @@ export default (model: IPlayerModel): string => `<!doctype html>
         .join('\n    ')}
 
     <script>
-        window.H5PIntegration = ${JSON.stringify(model.integration, null, 2)};
+        window.H5PIntegration = ${serializeForInlineScript(model.integration, 2)};
     </script>
 </head>
 <body>

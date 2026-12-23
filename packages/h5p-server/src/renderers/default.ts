@@ -1,11 +1,11 @@
+import serializeForInlineScript from '../helpers/serializeForInlineScript';
 import { IEditorModel } from '../types';
 
 export default (model: IEditorModel): string => `<html>
 <head>
 <meta charset="UTF-8">
-<script> window.H5PIntegration = parent.H5PIntegration || ${JSON.stringify(
+<script> window.H5PIntegration = parent.H5PIntegration || ${serializeForInlineScript(
     model.integration,
-    null,
     2
 )}</script>
 ${model.styles

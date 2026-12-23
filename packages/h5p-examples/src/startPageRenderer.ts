@@ -1,5 +1,18 @@
 import * as H5P from '@lumieducation/h5p-server';
 
+/**
+ * Escapes a value so that it can be used in HTML text and in quoted attributes.
+ * Content titles are entered by authors and must not be interpreted as HTML.
+ */
+function escapeHtml(value: unknown): string {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
 export default function render(
     editor: H5P.H5PEditor
 ): (req: any, res: any) => any {
@@ -40,40 +53,40 @@ export default function render(
                             `<div class="list-group-item">
                                 <div class="d-flex w-10">
                                     <div class="me-auto p-2 align-self-center">
-                                        <a href="${editor.config.baseUrl}${editor.config.playUrl}/${content.id}">
-                                            <h5>${content.content.title}</h5>
+                                        <a href="${editor.config.baseUrl}${editor.config.playUrl}/${escapeHtml(content.id)}">
+                                            <h5>${escapeHtml(content.content.title)}</h5>
                                         </a>
                                         <div class="small d-flex">                                            
                                             <div class="me-2">
                                                 <span class="fa fa-book-open"></span>
-                                                ${content.content.mainLibrary}
+                                                ${escapeHtml(content.content.mainLibrary)}
                                             </div>
                                             <div class="me-2">
                                                 <span class="fa fa-fingerprint"></span>
-                                                ${content.id}
+                                                ${escapeHtml(content.id)}
                                             </div>
                                         </div>
                                     </div>
                                     <div class="p-2">                                        
-                                        <a class="btn btn-secondary" href="${editor.config.baseUrl}/edit/${content.id}">
+                                        <a class="btn btn-secondary" href="${editor.config.baseUrl}/edit/${escapeHtml(content.id)}">
                                             <span class="fa fa-pencil-alt m-1"></span>
                                             edit
                                         </a>
                                     </div>
                                     <div class="p-2">
-                                        <a class="btn btn-info" href="${editor.config.baseUrl}${editor.config.downloadUrl}/${content.id}">
+                                        <a class="btn btn-info" href="${editor.config.baseUrl}${editor.config.downloadUrl}/${escapeHtml(content.id)}">
                                             <span class="fa fa-file-download m-1"></span>
                                             download
                                         </a>
                                     </div>
                                     <div class="p-2">
-                                        <a class="btn btn-info" href="${editor.config.baseUrl}/html/${content.id}">
+                                        <a class="btn btn-info" href="${editor.config.baseUrl}/html/${escapeHtml(content.id)}">
                                             <span class="fa fa-file-download m-1"></span>
                                             download HTML
                                         </a>
                                     </div>
                                     <div class="p-2">
-                                        <a class="btn btn-danger" href="${editor.config.baseUrl}/delete/${content.id}">
+                                        <a class="btn btn-danger" href="${editor.config.baseUrl}/delete/${escapeHtml(content.id)}">
                                             <span class="fa fa-trash-alt m-1"></span>
                                             delete
                                         </a>
