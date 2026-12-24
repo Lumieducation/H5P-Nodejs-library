@@ -5,7 +5,7 @@
  * (run `npm run download:content-type-cache` first to get current data).
  *
  * The file is the source for the hub translations (see
- * .claude/commands/update-hub-translations.md).
+ * .agents/skills/update-hub-translations/SKILL.md).
  * Titles are written as "Title (Title)" so that translated titles end up as
  * "Translated title (Original title)". Keyword keys are the keywords with
  * spaces replaced by underscores. The order of existing entries is kept and new

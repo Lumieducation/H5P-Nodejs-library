@@ -108,5 +108,5 @@ general language strings should be put into the namespace `server`.
 
 `npm run check:translations` verifies that all translations have the same keys
 and placeholders as the English source and lists missing translations. The
-Claude commands `/update-translations` and `/update-hub-translations` (see
-`.claude/commands`) translate new and changed strings.
+agent skills `update-translations` and `update-hub-translations` (see
+`.agents/skills`) translate new and changed strings.

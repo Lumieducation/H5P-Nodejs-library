@@ -827,7 +827,7 @@ downloadable from a failed run, and `test-plan.md` is under ~20 checkboxes.
 - **Conventional commits**, one per session, scoped `test(h5p-e2e): …`. Husky
   runs `npm run lint` + `npm run format:check` on commit and `npm test` on push —
   keep the E2E suite out of the `pre-push` hook, it is far too slow for that.
-- **Code style follows `CLAUDE.md`**: 4-space indent, single quotes, no trailing
+- **Code style follows `AGENTS.md`**: 4-space indent, single quotes, no trailing
   commas, `I`-prefixed interfaces, PascalCase files for classes (so page objects
   are `StartPage.ts`, `EditorPage.ts`, …).
 - If a session reveals that a selector or an endpoint does not behave as this

@@ -1,6 +1,7 @@
 ---
+name: review-pr
 description: Review a pull request against this repo's quality bar — correctness, backwards compatibility, test coverage, docs — and post the review as a PR comment.
-argument-hint: <PR number | branch> [--post]
+argument-hint: '<PR number | branch> [--post]'
 ---
 
 # Pull request review
@@ -14,7 +15,7 @@ By default write the review to the chat only. Post it as a PR comment
 
 ## Rules
 
-- **Never merge, approve, close or push to the PR branch.** This command reviews and
+- **Never merge, approve, close or push to the PR branch.** This skill reviews and
   reports. The human decides.
 - **Never change the working tree** unless you need a local checkout to run the build or
   tests — and then only on a clean tree. If the tree isn't clean before you start, stop
@@ -135,7 +136,8 @@ ships a regression test, and all logical branches are covered.
   params, `export default` for major classes, members ordered constructors → static →
   instance and public before private.
 - Scope: does the PR do one thing? Unrelated drive-by changes should be split out —
-  **except** tooling and agent configuration (`.claude/`, `.mcp.json`, scripts for
+  **except** tooling and agent configuration (`AGENTS.md`, `CLAUDE.md`,
+  `.agents/`, `.claude/`, `.mcp.json`, scripts for
   working on the repo). The maintainer deliberately lets these ride along in whatever PR
   needs them, instead of requiring a separate `chore:` PR. Do not flag them as out of
   scope.

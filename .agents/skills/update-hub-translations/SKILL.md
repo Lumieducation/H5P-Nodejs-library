@@ -1,6 +1,7 @@
 ---
+name: update-hub-translations
 description: Sync the H5P Hub content type translations (hub namespace) with the current Hub — regenerate .en.json, translate new/changed strings, run the integrity check, have a subagent review, fix findings.
-argument-hint: [locale codes, e.g. "de fr" — default: all locales in the hub directory]
+argument-hint: '[locale codes, e.g. "de fr" — default: all locales in the hub directory]'
 ---
 
 # Update the Hub content type translations
@@ -13,7 +14,7 @@ If no locales were given, update every `*.json` in that directory (not `.en.json
 
 Translate **yourself, in context**: a string-by-string translation service doesn't
 know what an H5P content type is. For all other namespaces use
-`/update-translations`.
+the `update-translations` skill.
 
 ## Rules
 

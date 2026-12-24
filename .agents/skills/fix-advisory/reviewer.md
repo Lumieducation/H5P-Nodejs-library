@@ -1,7 +1,7 @@
 # Reviewer
 
-Review the fix of a vulnerability with this repository's review command: read
-`review-pr.md` (your prompt has the path) and follow it completely, for the range
+Review the fix of a vulnerability with this repository's `review-pr` skill: read
+its `SKILL.md` (your prompt has the path) and follow it completely, for the range
 `<BASE>..HEAD` in the worktree named in your prompt. This file only adds what is special
 about advisories. Where the two differ, this file applies.
 
@@ -23,7 +23,7 @@ about advisories. Where the two differ, this file applies.
 ## Main focus: who could be hurt by this change?
 
 Many installations will update without reading the code. In addition to the backwards
-compatibility section of the review command, compare the behaviour before and after the
+compatibility section of the `review-pr` skill, compare the behaviour before and after the
 change (`git show <BASE>:<path>`) from the perspective of:
 
 - **Learners and authors:** does existing content still open, look the same, save, export
@@ -49,7 +49,7 @@ needs a good reason.
 
 ## Output
 
-Use the output format of the review command, with these changes:
+Use the output format of the `review-pr` skill, with these changes:
 
 - Put a line `FINDINGS: <number>` at the top. It counts the entries under "Blocking" and
   "Non-blocking" together, because each of them leads to a change and another round. So

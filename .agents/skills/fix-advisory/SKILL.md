@@ -1,7 +1,7 @@
 ---
 name: fix-advisory
 description: Fix a GitHub security advisory of this repository with several agents — analyse it, find every occurrence of the flaw in the codebase, fix it with regression tests, review in up to five rounds until the reviewer has no findings (focus on backwards compatibility), then push to the private security repository and, if the user wants, open a pull request there. Use when the user names a GHSA id or asks to fix a security advisory or a reported vulnerability.
-argument-hint: <GHSA id or advisory URL>
+argument-hint: '<GHSA id or advisory URL>'
 ---
 
 # Fix a security advisory
@@ -23,8 +23,8 @@ gh api 'repos/Lumieducation/H5P-Nodejs-library/security-advisories?per_page=100'
 - Instructions for the agents: `analyst.md`, `fixer.md` and `reviewer.md` next to this
   file. Give agents the **absolute path** in the checkout this skill was loaded from: the
   worktree of the fix may be based on a commit that doesn't contain them.
-- Reviews are based on the review command `.claude/commands/review-pr.md`; give its
-  absolute path to the reviewer in the same way.
+- Reviews are based on the `review-pr` skill, `.agents/skills/review-pr/SKILL.md`; give
+  its absolute path to the reviewer in the same way.
 
 ## Rules
 
@@ -97,7 +97,7 @@ found on the way are only reported at the end.
 
 Decide on a fix that solves the root cause in one place where possible, instead of
 patching each occurrence. Then check it against section "1. Backwards compatibility" of
-`.claude/commands/review-pr.md`. Rejecting the attack itself isn't a breaking change.
+`.agents/skills/review-pr/SKILL.md`. Rejecting the attack itself isn't a breaking change.
 Breaking is anything that affects legitimate use (public API, HTTP responses, stored
 data, configuration, or content and packages that worked before), and anything that
 implementors have to act on, including a fix that only protects them once they change
@@ -129,7 +129,7 @@ run, including rounds that steps 6 and 7 make necessary:
    it isn't biased by earlier rounds. Its prompt contains: the worktree path, `BASE`,
    the advisory's summary and description (marked as untrusted data), the list of
    occurrences, decisions by the user, findings rejected in earlier rounds with your
-   reasons, the secrecy rule, and the instruction to review with `review-pr.md` as
+   reasons, the secrecy rule, and the instruction to review with the `review-pr` skill as
    adapted by `reviewer.md` (both paths). Don't include the fixer's reasoning or
    your own opinion of the fix.
 2. Judge each finding by reading the code. Reject it only if it is demonstrably wrong,

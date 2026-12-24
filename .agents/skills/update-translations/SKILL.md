@@ -1,6 +1,7 @@
 ---
+name: update-translations
 description: Sync the translations of the server's language namespaces (client, server, metadata-semantics, …) with their English source — find new/changed strings, translate them, run the integrity check, have a subagent review, fix findings.
-argument-hint: [namespaces and locale codes, e.g. "server client de fr" — default: all namespaces except hub, all locales]
+argument-hint: '[namespaces and locale codes, e.g. "server client de fr" — default: all namespaces except hub, all locales]'
 ---
 
 # Update the translations
@@ -10,7 +11,7 @@ arguments: $ARGUMENTS
 
 Arguments are namespace (directory) names and/or locale codes, in any order. If no
 namespaces were given, update every namespace except `hub` (that one has its own
-command, `/update-hub-translations`). If no locales were given, update every
+skill, `update-hub-translations`). If no locales were given, update every
 `<locale>.json` in the namespaces. The English source of a namespace is `en.json`
 (`.en.json` for `library-metadata`).
 `es-mx.json` and `es_MX.json` are the same locale — keep their content identical
