@@ -6,10 +6,10 @@ argument-hint: '[namespaces and locale codes, e.g. "server client de fr" — def
 
 # Update the translations
 
-Update the translations in `packages/h5p-server/assets/translations/` for these
-arguments: $ARGUMENTS
+Update the translations in `packages/h5p-server/assets/translations/` for the
+namespaces and locales that the user named.
 
-Arguments are namespace (directory) names and/or locale codes, in any order. If no
+They can name namespaces (directories) and/or locale codes, in any order. If no
 namespaces were given, update every namespace except `hub` (that one has its own
 skill, `update-hub-translations`). If no locales were given, update every
 `<locale>.json` in the namespaces. The English source of a namespace is `en.json`
@@ -72,10 +72,11 @@ the H5P player, titles of content type libraries, …).
 - Keep technical names untranslated: H5P, H5P Hub, MongoDB, S3, ClamAV, API names,
   file extensions, library machine names (`H5P.Image`).
 - **Unclear terms — research, don't guess.** If you don't know how a term is called in
-  the target language's H5P/educational/IT usage, do a **web search** (WebSearch;
-  WebFetch for h5p.org or the H5P GitHub repos). Other places that show how a
+  the target language's H5P/educational/IT usage, do a **web search** (and read
+  h5p.org or the H5P GitHub repos). Other places that show how a
   language names things: the libraries in `test/data/hub-content/*.h5p` (unzip into
-  the scratchpad; each library's `language/<locale>.json` holds the authors' own UI
+  a temporary directory outside the repository; each library's
+  `language/<locale>.json` holds the authors' own UI
   translation) and the other namespaces of the same locale. List terms you couldn't
   verify in the final report.
 - **`library-metadata`** holds plain titles of libraries (e.g. `Bild`), not the
@@ -115,8 +116,9 @@ the H5P player, titles of content type libraries, …).
 
 ### 3. Translate
 
-For each locale (use parallel subagents, one per locale, when there are more than
-two; give each the work list, the namespaces, the file paths and these rules):
+For each locale (if you can start subagents, use parallel ones, one per locale, when
+there are more than two; give each the work list, the namespaces, the file paths
+and these rules):
 
 1. Read the locale's file(s) for the namespace(s) completely to learn the conventions.
 2. New/missing keys: translate them and insert them in English-source order.
@@ -144,8 +146,8 @@ locales and namespaces. (Others may still show findings — that's expected.)
 
 ### 5. Independent review
 
-Spawn a **separate reviewer subagent per updated locale** (parallel,
-`subagent_type: general-purpose`). Tell each reviewer to be read-only — it must not
+Spawn a **separate reviewer subagent per updated locale** (in
+parallel, with a fresh context). Tell each reviewer to be read-only — it must not
 edit files — and give it only: the locale's file paths, the English source files, and
 the `git diff` of the locale files. Do **not** pass your own translation reasoning;
 the point is a fresh look. It should check, for the strings in the diff:
@@ -162,6 +164,10 @@ the point is a fresh look. It should check, for the strings in the diff:
 Reviewers report findings as a ranked list: namespace and key, severity (wrong /
 awkward / nit), the problem, a suggested replacement. They report only real
 problems, not alternative phrasings of equal quality.
+
+If you can't start subagents, do the review yourself as a separate pass: reread only the
+files and the diff, and go through the same list. Say in the final report that the review
+wasn't independent.
 
 ### 6. Fix and re-check
 

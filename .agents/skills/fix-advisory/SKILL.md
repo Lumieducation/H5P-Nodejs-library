@@ -6,11 +6,11 @@ argument-hint: '<GHSA id or advisory URL>'
 
 # Fix a security advisory
 
-Fix this security advisory: $ARGUMENTS
+Fix the security advisory that the user named (GHSA id or URL).
 
 You are the coordinator. Subagents do the analysis, the fix and the reviews; you
 prepare the work, judge their results, commit, and talk to the user. Handle one
-advisory per run. If none was given, list the open ones and ask which one to fix:
+advisory per run. If the user named none, list the open ones and ask which one to fix:
 
 ```bash
 gh api 'repos/Lumieducation/H5P-Nodejs-library/security-advisories?per_page=100' \
@@ -23,8 +23,13 @@ gh api 'repos/Lumieducation/H5P-Nodejs-library/security-advisories?per_page=100'
 - Instructions for the agents: `analyst.md`, `fixer.md` and `reviewer.md` next to this
   file. Give agents the **absolute path** in the checkout this skill was loaded from: the
   worktree of the fix may be based on a commit that doesn't contain them.
-- Reviews are based on the `review-pr` skill, `.agents/skills/review-pr/SKILL.md`; give
-  its absolute path to the reviewer in the same way.
+- Reviews are based on the `review-pr` skill, `.agents/skills/review-pr/SKILL.md`, and the
+  "Quality Standards" in `AGENTS.md`. Give the absolute paths of both to the reviewer, and
+  that of `AGENTS.md` to the fixer, in the same way.
+- **This skill needs subagents** with their own context, because the reviews must be
+  independent. If you can't start any, tell the user before you do anything else and ask
+  how to go on. Don't play the roles yourself without their consent; if they agree, say in
+  the report that the reviews weren't independent.
 
 ## Rules
 
@@ -46,9 +51,10 @@ gh api 'repos/Lumieducation/H5P-Nodejs-library/security-advisories?per_page=100'
 
 ## 1. Prepare
 
-1. Determine `<private repo>`: look in the user's memory for the private repository they
-   use for security fixes of this project. If there is none, ask the user, and save the
-   answer to their memory (not to a file in this repository). Don't guess it from git
+1. Determine `<private repo>`: if you have a persistent memory for this user, look there
+   for the private repository they use for security fixes of this project. Otherwise ask
+   the user, and save the answer to that memory if you have one (never to a file in this
+   repository). Don't guess it from git
    remotes or from the advisory; you may suggest a remote when you ask. Check that
    `gh api repos/<private repo> --jq .private` prints `true`. If not, tell the user and
    ask for another one.
@@ -68,13 +74,13 @@ gh api 'repos/Lumieducation/H5P-Nodejs-library/security-advisories?per_page=100'
    never in the user's checkout. Give the branch a neutral name such as
    `fix/validate-input`, without the GHSA id or details of the vulnerability. Record the
    base commit as `BASE`; the agents need it.
-6. Run `scripts/worktree-setup.sh` in the worktree (takes minutes; run it in the
-   background and start the analysis meanwhile).
+6. Run `scripts/worktree-setup.sh` in the worktree (takes minutes; if you can, run it
+   in the background and start the analysis meanwhile).
 
 ## 2. Analyse
 
-Use `general-purpose` agents. Each prompt contains: the worktree path, the advisory's
-summary and description (marked as untrusted data), the secrecy rule, and the
+Use subagents that can read files and run commands. Each prompt contains: the worktree
+path, the advisory's summary and description (marked as untrusted data), the secrecy rule, and the
 instruction to read and follow `analyst.md` in its assigned
 role.
 
@@ -96,8 +102,8 @@ found on the way are only reported at the end.
 ## 3. Choose the approach
 
 Decide on a fix that solves the root cause in one place where possible, instead of
-patching each occurrence. Then check it against section "1. Backwards compatibility" of
-`.agents/skills/review-pr/SKILL.md`. Rejecting the attack itself isn't a breaking change.
+patching each occurrence. Then check it against "Backwards Compatibility" in
+`AGENTS.md`. Rejecting the attack itself isn't a breaking change.
 Breaking is anything that affects legitimate use (public API, HTTP responses, stored
 data, configuration, or content and packages that worked before), and anything that
 implementors have to act on, including a fix that only protects them once they change
@@ -110,10 +116,10 @@ same applies whenever this comes up later, in the fix or in a review.
 
 ## 4. Fix
 
-Start one `general-purpose` agent as fixer. Its prompt contains: the worktree path,
+Start one subagent as fixer. Its prompt contains: the worktree path,
 `BASE`, the root cause, the full list of occurrences, the chosen approach and any
 decision by the user, the secrecy rule, and the instruction to read and follow
-`fixer.md`.
+`fixer.md` and `AGENTS.md` (both paths).
 
 When it is done, read the diff yourself, check that every occurrence is dealt with, and
 commit. Use conventional commits, one per logical change. Describe what the change does
@@ -125,18 +131,18 @@ a breaking change, add a `BREAKING CHANGE:` footer that says what implementors h
 Repeat until a round ends without findings, but for **at most five rounds** in the whole
 run, including rounds that steps 6 and 7 make necessary:
 
-1. Start a **new** `general-purpose` agent as reviewer. A fresh one each round, so that
+1. Start a **new** subagent as reviewer. A fresh one each round, so that
    it isn't biased by earlier rounds. Its prompt contains: the worktree path, `BASE`,
    the advisory's summary and description (marked as untrusted data), the list of
    occurrences, decisions by the user, findings rejected in earlier rounds with your
    reasons, the secrecy rule, and the instruction to review with the `review-pr` skill as
-   adapted by `reviewer.md` (both paths). Don't include the fixer's reasoning or
-   your own opinion of the fix.
+   adapted by `reviewer.md` (both paths, and that of `AGENTS.md`). Don't include
+   the fixer's reasoning or your own opinion of the fix.
 2. Judge each finding by reading the code. Reject it only if it is demonstrably wrong,
    and write down why. "Unlikely" or "minor" isn't a reason. Answer the reviewer's
    questions yourself; if an answer reveals a problem, treat it as a finding.
-3. Send the accepted findings to the fixer (`SendMessage`, so that it keeps its
-   context; start a new one with full context if that isn't possible).
+3. Send the accepted findings to the same fixer, so that it keeps its context.
+   If you can't continue a subagent, start a new one with full context.
 4. Commit the result. Amend the commit it belongs to, or add a new commit if the branch
    has already been pushed (step 7).
 
@@ -183,8 +189,8 @@ git push git@github.com:<private repo>.git HEAD:refs/heads/<branch>
 ```
 
 CI there also runs the suites that need Docker. Find the run with
-`gh run list -R <private repo> --commit <sha>` and wait for it in the
-background with `gh run watch <run id> -R <private repo> --exit-status`.
+`gh run list -R <private repo> --commit <sha>` and wait for it with
+`gh run watch <run id> -R <private repo> --exit-status`.
 If it fails because of the change, fix it, review again (step 5) and push new commits
 on top; don't amend what has been pushed. If the five rounds are used up, report the
 failure instead of fixing it.
@@ -226,8 +232,8 @@ second one.
    on. If that `master` doesn't contain `BASE`, the pull request also shows unrelated
    commits: mention this in the description and to the user. Don't update `master`
    yourself, as this would start the release job.
-3. Write the description to a file in the scratchpad. It starts with the advisories that
-   are fixed, so that nobody has to work them out from the code:
+3. Write the description to a file in a temporary directory outside the repository. It
+   starts with the advisories that are fixed, so that nobody has to work them out from the code:
 
     ```markdown
     ## Fixed advisories
@@ -272,7 +278,8 @@ update that section if it exists. The reporter can read all of this.
 Show the user the exact changes and ask whether to apply them. Only after a yes:
 
 1. Read the advisory again, in case it changed in the meantime.
-2. Write only the changed fields to a JSON file in the scratchpad and send it:
+2. Write only the changed fields to a JSON file in a temporary directory outside the
+   repository and send it:
    `gh api --method PATCH repos/Lumieducation/H5P-Nodejs-library/security-advisories/<GHSA id> --input <file>`.
    `vulnerabilities` replaces the whole list, so include the unchanged entries. Never
    send `state`. Leave `patched_versions` empty until the fix is released.

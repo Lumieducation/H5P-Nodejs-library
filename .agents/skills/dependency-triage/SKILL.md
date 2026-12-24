@@ -6,9 +6,9 @@ argument-hint: '<PR number> [PR number...]'
 
 # Dependency PR triage
 
-Triage the Renovate pull request(s) given as arguments: $ARGUMENTS
+Triage the Renovate pull request(s) that the user named.
 
-If no arguments were given, list open Renovate PRs first (`gh pr list --search "is:open author:app/renovate"`) and ask which ones to triage instead of guessing.
+If they named none, list open Renovate PRs first (`gh pr list --search "is:open author:app/renovate"`) and ask which ones to triage instead of guessing.
 
 Do this once per PR, in order. Do not batch/parallelize checkouts — finish one PR before starting the next.
 
