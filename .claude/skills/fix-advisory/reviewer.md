@@ -31,7 +31,8 @@ change (`git show <BASE>:<path>`) from the perspective of:
   What happens if content is saved several times, or copied from the player into the
   editor?
 - **Integrators:** do they get the fix automatically, also with their own renderer, routes
-  or implementation of an interface, or do they have to do something? Is that documented?
+  or implementation of an interface, or do they have to do something? If they do, it is a
+  breaking change, even if it is documented.
 - **Administrators:** do existing data, ids, file names, configuration and permissions
   still work after the update, without a migration?
 

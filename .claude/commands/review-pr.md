@@ -44,15 +44,33 @@ steps: use `git log -p <base>..<head>` and `git diff <base>...<head>` instead (t
 ### 1. Backwards compatibility (highest priority)
 
 These packages are published to npm and consumed by downstream apps (Lumi and others).
-Any of the following is a breaking change and must be called out explicitly, even if the
-author didn't label it one:
+
+**The test: does any implementor have to act?** If anyone who uses these packages has to do
+something because of the update, the change is breaking. This includes changing code,
+configuration, permissions, their own interface implementation, routes, proxy or client;
+running a migration; reinstalling or re-saving something; or updating several packages
+together. It applies whether they must act to keep what worked before, or to get the
+protection of a security fix.
+
+Judge conservatively:
+
+- If in doubt, it is breaking. "Unlikely", "only a few users", "a one-line change" and
+  "they relied on a bug" are not reasons to call it non-breaking.
+- Documentation, a migration script, a deprecation notice or an opt-out make a breaking
+  change easier to handle. They don't make it non-breaking.
+- It is not breaking only if you can show that implementors who do nothing are fine. Having
+  to act only to use a new, optional feature is not breaking.
+
+In particular, any of the following is a breaking change and must be called out explicitly,
+even if the author didn't label it one:
 
 - Changed/removed/narrowed signature of anything exported from a package's `src/index.ts`
   or declared in `h5p-server/src/types.ts`.
 - **New required members on an interface** implementers provide (`IContentStorage`,
   `ILibraryStorage`, `ITemporaryFileStorage`, `IContentUserDataStorage`,
   `IPermissionSystem`, `ILockProvider`, `IFileSanitizer`, `IFileMalwareScanner`, …) —
-  every downstream implementation breaks. A new _optional_ member does not.
+  every downstream implementation breaks. A new _optional_ member does not, as long as
+  implementations without it keep working as before and don't miss a security fix.
 - New required constructor parameters on `H5PEditor` / `H5PPlayer` / managers.
 - Changed config defaults in `H5PConfig`, renamed config keys, or changed env var names.
 - Changed HTTP routes, request/response shapes, or status codes in `h5p-express`.
@@ -60,7 +78,7 @@ author didn't label it one:
   reads — that contract is fixed by the PHP core, not by us.
 - Changed on-disk/database layout: content or library storage paths, MongoDB document
   shape, S3 keys, cached data. Existing installations must keep working, or the PR must
-  ship a migration and say so.
+  ship a migration and say so. If somebody has to run that migration, it is breaking.
 - Stricter validation (`PackageValidator`, `ContentFileScanner`, semantics enforcement)
   that now rejects packages/content previously accepted. This is a behaviour break for
   existing users even when no type changed — require it to be justified, and ask whether
@@ -68,8 +86,10 @@ author didn't label it one:
 - Changed translation keys in `h5p-server/assets/translations/` that downstream
   overrides may reference.
 
-For each one found: state what breaks, who it breaks for, and whether the PR handles it
-(deprecation path, optional flag, major version bump, migration, documentation).
+For each one found: state what breaks, who it breaks for, what they have to do, and whether
+the PR handles it (deprecation path, optional flag, major version bump, migration,
+documentation). A breaking change without a `BREAKING CHANGE:` footer is a blocking finding,
+because Lerna would release it as a minor or patch version.
 
 ### 2. Correctness
 

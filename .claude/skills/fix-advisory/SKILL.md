@@ -94,10 +94,12 @@ found on the way are only reported at the end.
 Decide on a fix that solves the root cause in one place where possible, instead of
 patching each occurrence. Then check it against section "1. Backwards compatibility" of
 `.claude/commands/review-pr.md`. Rejecting the attack itself isn't a breaking change.
-Breaking is anything that affects legitimate use: public API, HTTP responses, stored
-data, configuration, or content and packages that worked before.
+Breaking is anything that affects legitimate use (public API, HTTP responses, stored
+data, configuration, or content and packages that worked before), and anything that
+implementors have to act on, including a fix that only protects them once they change
+their code or configuration. If in doubt, treat it as breaking.
 
-If the vulnerability can't be fully closed without breaking legitimate use, **stop and
+If the vulnerability can't be fully closed without a breaking change, **stop and
 ask the user before implementing**. Present the options (e.g. break by default with
 opt-out, opt-in, partial fix), who is affected by each, and your recommendation. The
 same applies whenever this comes up later, in the fix or in a review.
@@ -111,7 +113,8 @@ decision by the user, the secrecy rule, and the instruction to read and follow
 
 When it is done, read the diff yourself, check that every occurrence is dealt with, and
 commit. Use conventional commits, one per logical change. Describe what the change does
-for users and integrators; leave out the GHSA id and attack payloads.
+for users and integrators; leave out the GHSA id and attack payloads. If the user approved
+a breaking change, add a `BREAKING CHANGE:` footer that says what implementors have to do.
 
 ## 5. Review in rounds
 
@@ -200,6 +203,28 @@ Show the user the exact changes and ask whether to apply them. Only after a yes:
 
 ## 9. Report
 
+Before you suggest a new advisory for an unrelated vulnerability, check whether one exists.
+List all advisories, in every state:
+
+```bash
+gh api --paginate 'repos/Lumieducation/H5P-Nodejs-library/security-advisories?per_page=100' \
+  --jq '.[] | [.ghsa_id,.state,.severity,.summary] | @tsv'
+```
+
+Titles can be misleading, so read the description of every advisory that could match, and
+compare the root cause and the affected code, not the wording. Then sort each vulnerability
+into one of these groups:
+
+- **Covered** by an existing advisory: name its GHSA id and state, and don't suggest a new
+  one. If it is `published` but the flaw is still in the code, say so: the fix may be
+  incomplete, or not released yet. If it is `closed`, say that it was closed before.
+- **Partly covered**, e.g. same flaw in another place: suggest extending the existing
+  advisory if it isn't published yet, otherwise a new one that refers to it.
+- **Not covered**: suggest a new advisory.
+
+If the list can't be read, say that you couldn't check for duplicates. Also look for other
+unpublished advisories that this fix closes completely or in part.
+
 Tell the user, briefly:
 
 - the root cause, and what was fixed where, including occurrences the advisory doesn't
@@ -208,6 +233,8 @@ Tell the user, briefly:
 - number of review rounds, what they found, and which findings you rejected and why
 - which tests ran, locally and in CI, and which didn't
 - branch, worktree path, and the state of the advisory
-- unrelated vulnerabilities that need an advisory of their own
+- other advisories that this fix also closes, completely or in part
+- unrelated vulnerabilities: the ones that existing advisories cover, with their GHSA ids,
+  and the ones that need a new advisory
 - what is left to do: merge to `master`, which releases the fix, then set the patched
   version and publish the advisory
