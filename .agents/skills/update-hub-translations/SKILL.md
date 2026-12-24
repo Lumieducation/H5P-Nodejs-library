@@ -7,9 +7,10 @@ argument-hint: '[locale codes, e.g. "de fr" — default: all locales in the hub 
 # Update the Hub content type translations
 
 Update the translations of the Hub content type metadata in
-`packages/h5p-server/assets/translations/hub/` for these locales: $ARGUMENTS
+`packages/h5p-server/assets/translations/hub/` for the locales that
+the user named.
 
-If no locales were given, update every `*.json` in that directory (not `.en.json`).
+If they named none, update every `*.json` in that directory (not `.en.json`).
 `es-mx.json` and `es_MX.json` are the same locale — keep their content identical.
 
 Translate **yourself, in context**: a string-by-string translation service doesn't
@@ -36,10 +37,10 @@ the `update-translations` skill.
 - **Unclear names — research, don't guess.** Many Hub types are small, niche or new
   (Structure Strip, Information Wall, AR Scavenger, Agamotto, Juxtaposition, …). If
   you aren't sure what a name or term means, or how it's called in the target
-  language, do a **web search** (WebSearch; WebFetch for the content type's h5p.org
-  page or GitHub repo). Also look at the libraries in `test/data/hub-content/*.h5p`
-  (unzip into the scratchpad; see each library's `language/<locale>.json`): they
-  often contain the authors' own translation of the UI in that locale. Prefer the
+  language, do a **web search** (and read the content type's h5p.org page or
+  GitHub repo). Also look at the libraries in `test/data/hub-content/*.h5p`
+  (unzip into a temporary directory outside the repository; see each library's
+  `language/<locale>.json`): they often contain the authors' own translation of the UI in that locale. Prefer the
   term used there so the Hub text matches what users see in the editor, and search
   for how the concept is called in that language's educational/technical usage.
   List terms you couldn't verify in the final report.
@@ -72,8 +73,9 @@ the `update-translations` skill.
 
 ### 3. Translate
 
-For each locale (use parallel subagents, one per locale, when there are more than
-two; give each the English diff, the locale file path and these rules):
+For each locale (if you can start subagents, use parallel ones, one per locale, when
+there are more than two; give each the English diff, the locale file path and these
+rules):
 
 1. Read the locale file completely to learn its conventions.
 2. New content types: translate title, summary, description and keywords. Use
@@ -101,8 +103,8 @@ Repeat until there are no errors and no unexplained warnings for the target loca
 
 ### 5. Independent review
 
-Spawn a **separate reviewer subagent per updated locale** (parallel,
-`subagent_type: general-purpose`). Tell each reviewer to be read-only — it must not
+Spawn a **separate reviewer subagent per updated locale** (in
+parallel, with a fresh context). Tell each reviewer to be read-only — it must not
 edit files — and give it only: the locale file path, `.en.json`, and `git diff` of
 the locale file. Do **not** pass your own translation reasoning; the point is a fresh
 look. It should check, for the strings in the diff:
@@ -119,6 +121,10 @@ look. It should check, for the strings in the diff:
 Reviewers report findings as a ranked list: key path, severity (wrong / awkward /
 nit), the problem, a suggested replacement. They report only real problems, not
 alternative phrasings of equal quality.
+
+If you can't start subagents, do the review yourself as a separate pass: reread only the
+files and the diff, and go through the same list. Say in the final report that the review
+wasn't independent.
 
 ### 6. Fix and re-check
 

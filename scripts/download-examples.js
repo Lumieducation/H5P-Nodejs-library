@@ -1,6 +1,6 @@
 const axios = require('axios');
 const { accessSync, createWriteStream } = require('fs');
-const { readFile, access, mkdir } = require('fs/promises');
+const { readFile, access, mkdir, rename } = require('fs/promises');
 const path = require('path');
 
 /**
@@ -50,11 +50,21 @@ const downloadH5pPackages = async (contentTypeCacheFilePath, directoryPath) => {
                         responseType: 'stream'
                     })
                     .then((response) => {
-                        return new Promise((resolve) => {
-                            const file = createWriteStream(
-                                `${directoryPath}/${contentType}.h5p`
-                            );
-                            file.on('finish', () => {
+                        return new Promise((resolve, reject) => {
+                            // Download to a temporary name, so that an
+                            // interrupted download isn't mistaken for a
+                            // complete package in the next run.
+                            const target = `${directoryPath}/${contentType}.h5p`;
+                            const file = createWriteStream(`${target}.part`);
+                            response.data.on('error', reject);
+                            file.on('error', reject);
+                            file.on('finish', async () => {
+                                try {
+                                    await rename(`${target}.part`, target);
+                                } catch (error) {
+                                    reject(error);
+                                    return;
+                                }
                                 downloadsFinished += 1;
                                 console.log(
                                     `Downloaded example ${downloadsFinished}/${machineNames.length}: ${contentType}.h5p`
@@ -67,9 +77,9 @@ const downloadH5pPackages = async (contentTypeCacheFilePath, directoryPath) => {
                     .catch((error) => {
                         downloadsFinished += 1;
                         console.error(
-                            `${downloadsFinished}/${machineNames.length} Error downloading ${contentType}: ${error.response.status} ${error.response.statusText}`
+                            `${downloadsFinished}/${machineNames.length} Error downloading ${contentType}: ${error.response ? `${error.response.status} ${error.response.statusText}` : error.message}`
                         );
-                        return Promise.reject();
+                        return Promise.reject(error);
                     })
             )
     );
