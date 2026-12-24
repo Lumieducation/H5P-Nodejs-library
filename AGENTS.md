@@ -273,6 +273,8 @@ Reusable workflows live in `.agents/skills/<name>/SKILL.md`. If your agent doesn
 discover them by itself, read the file and follow it when the task matches:
 
 - `review-pr`: review a pull request
+- `fix-issue`: reproduce and fix a bug from a GitHub issue
+- `update-core`: update the H5P core and editor files to a new version
 - `dependency-triage`: triage Renovate major-version PRs
 - `update-translations`: sync all translation namespaces except `hub`
 - `update-hub-translations`: sync the `hub` namespace
