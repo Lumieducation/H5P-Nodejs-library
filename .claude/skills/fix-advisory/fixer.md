@@ -34,8 +34,9 @@ other services.
       check would reject
     - new required parameters or interface members; make them optional and safe if left
       out
-- If the vulnerability can't be closed without breaking legitimate use, **stop and return
-  the options** instead of choosing one.
+- If the vulnerability can't be closed without breaking legitimate use, or without
+  implementors having to do something, **stop and return the options** instead of choosing
+  one.
 - Keep the change small. No refactoring or clean-up that the fix doesn't need.
 
 ## The tests
