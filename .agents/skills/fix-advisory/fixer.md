@@ -9,7 +9,7 @@ other services.
 ## Order of work
 
 1. Read the code around every occurrence, its callers and its existing tests. Follow the
-   conventions in `CLAUDE.md`.
+   conventions in `AGENTS.md`.
 2. **Write the regression tests first** and run them. They must fail, and because of the
    vulnerability, not because of a missing import or a typo. Keep the output for your
    report.

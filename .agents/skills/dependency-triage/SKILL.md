@@ -1,6 +1,7 @@
 ---
+name: dependency-triage
 description: Triage one or more open Renovate major-version PRs — attempt the upgrade, run checks, report a verdict as a PR comment. Never merges.
-argument-hint: <PR number> [PR number...]
+argument-hint: '<PR number> [PR number...]'
 ---
 
 # Dependency PR triage
@@ -13,7 +14,7 @@ Do this once per PR, in order. Do not batch/parallelize checkouts — finish one
 
 ## Rules
 
-- **Never merge a PR.** Not even if everything is green. This command only investigates and reports. The human merges.
+- **Never merge a PR.** Not even if everything is green. This skill only investigates and reports. The human merges.
 - **Never force-push over Renovate's branch history**, don't rebase/squash it — just add commits on top.
 - **Bound the effort.** If a fix isn't obvious after reading the changelog and the actual compile/test errors, stop trying — report what's blocking it instead of guessing further.
 - If the working tree isn't clean before you start, stop and tell the user — don't stash or discard anything automatically.
