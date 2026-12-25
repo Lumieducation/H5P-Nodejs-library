@@ -1,7 +1,8 @@
 name: Docs
 
 # Builds the TypeDoc site on every relevant push, so that errors surface on the
-# PR, and deploys it to GitHub Pages from master.
+# PR, and deploys it to GitHub Pages from master of the main repository (not from
+# forks or other copies).
 on:
     push:
         branches:
@@ -40,13 +41,13 @@ jobs:
             - run: npm run build
             - run: npx typedoc
             - uses: actions/upload-pages-artifact@v5
-              if: github.ref == 'refs/heads/master'
+              if: github.repository == 'Lumieducation/H5P-Nodejs-library' && github.ref == 'refs/heads/master'
               with:
                   path: ./typedoc
 
     deploy:
         needs: build
-        if: github.ref == 'refs/heads/master'
+        if: github.repository == 'Lumieducation/H5P-Nodejs-library' && github.ref == 'refs/heads/master'
         runs-on: ubuntu-latest
         # Don't interrupt a running deployment.
         concurrency:

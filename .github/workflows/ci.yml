@@ -423,7 +423,7 @@ jobs:
             - db-tests
             - e2e-tests
             - consumer-smoke-test
-        if: github.ref == 'refs/heads/master'
+        if: github.repository == 'Lumieducation/H5P-Nodejs-library' && github.ref == 'refs/heads/master'
         runs-on: ubuntu-latest
         concurrency:
             group: release-master
