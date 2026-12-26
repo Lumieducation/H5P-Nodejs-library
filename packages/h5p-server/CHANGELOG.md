@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.28](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.27...v11.0.28) (2026-12-26)
+
+### Bug Fixes
+
+- **h5p-server:** omit upload names and paths from validation logs ([#4791](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4791)) ([94e6f15](https://github.com/Lumieducation/H5P-Nodejs-library/commit/94e6f15b27f1489890cd60b250bc8c262ac54bda))
+
 ## [11.0.26](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.25...v11.0.26) (2026-12-26)
 
 ### Bug Fixes
