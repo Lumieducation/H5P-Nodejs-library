@@ -793,16 +793,16 @@ export default class H5PEditor {
         log.info(
             `Putting content file ${cleanFilename} into temporary storage`
         );
-        const tmpFilename = await this.temporaryFileManager.addFile(
-            cleanFilename,
-            dataStream,
-            user
-        );
-
-        // We close the stream to make sure the temporary file can be deleted
-        // elsewhere.
-        if (dataStream.close) {
-            dataStream.close();
+        let tmpFilename: string;
+        try {
+            tmpFilename = await this.temporaryFileManager.addFile(
+                cleanFilename,
+                dataStream,
+                user
+            );
+        } finally {
+            // Permission and storage failures can leave the file unread.
+            dataStream.close?.();
         }
 
         log.debug(`New temporary filename is ${tmpFilename}`);

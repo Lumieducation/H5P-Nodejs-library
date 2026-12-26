@@ -130,6 +130,61 @@ describe('H5PEditor', () => {
         }
     };
 
+    it.each(['permission', 'storage'])(
+        'closes the upload stream after a %s failure',
+        async (failure) => {
+            await withDir(
+                async ({ path: tempPath }) => {
+                    const { h5pEditor, temporaryStorage } =
+                        createH5PEditor(tempPath);
+                    const addFile = vi.spyOn(
+                        h5pEditor.temporaryFileManager,
+                        'addFile'
+                    );
+                    const store = vi.spyOn(temporaryStorage, 'saveFile');
+                    const storageError = new Error('Storage unavailable');
+                    if (failure === 'permission') {
+                        vi.spyOn(
+                            h5pEditor.permissionSystem,
+                            'checkForTemporaryFile'
+                        ).mockResolvedValue(false);
+                    } else {
+                        store.mockRejectedValueOnce(storageError);
+                    }
+
+                    const tempFilePath = path.resolve(
+                        'test/data/sample-content/content/earth.jpg'
+                    );
+                    const upload = h5pEditor.saveContentFile(
+                        undefined,
+                        { name: 'image', type: 'image' },
+                        {
+                            name: 'sample.jpg',
+                            mimetype: 'image/jpeg',
+                            tempFilePath,
+                            size: (await stat(tempFilePath)).size
+                        },
+                        new User()
+                    );
+                    if (failure === 'permission') {
+                        await expect(upload).rejects.toMatchObject({
+                            httpStatusCode: 403,
+                            errorId:
+                                'h5p-server:temporary-file-missing-write-permission'
+                        });
+                        expect(store).not.toHaveBeenCalled();
+                    } else {
+                        await expect(upload).rejects.toBe(storageError);
+                    }
+
+                    const stream = addFile.mock.calls[0][1];
+                    await expect.poll(() => stream.closed).toBe(true);
+                },
+                { keep: false, unsafeCleanup: true }
+            );
+        }
+    );
+
     it('rejects an excluded editor upload extension as a client error', async () => {
         await withDir(
             async ({ path: tempPath }) => {
