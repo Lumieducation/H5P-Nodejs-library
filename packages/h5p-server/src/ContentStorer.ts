@@ -28,6 +28,40 @@ import {
 const log = new Logger('ContentStorer');
 const pastedFilePattern = /^\.\.\/(content\/)?([\w\-._]+)\/([\w\-./!()@]+)$/;
 
+// Copying a paste before saving prefixes the existing clipboard path again.
+// Only peel complete H5P prefixes at the start. The innermost source owns
+// the file and must be used for both the lookup and the permission check.
+function pastedFileSource(
+    match: RegExpMatchArray
+): { contentId: string; filename: string } | undefined {
+    // Leave the single-paste path semantics to the configured storage.
+    if (!match[3].startsWith('../')) {
+        return { contentId: match[2], filename: match[3] };
+    }
+    let contentId = match[2];
+    if (contentId === '.' || contentId === '..') {
+        return undefined;
+    }
+    const parts = match[3].split('/');
+    let index = 0;
+    while (parts[index] === '..') {
+        index += parts[index + 1] === 'content' ? 2 : 1;
+        const id = parts[index++];
+        if (!id || id === '.' || id === '..' || !/^[\w.-]+$/.test(id)) {
+            return undefined;
+        }
+        contentId = id;
+    }
+    const file = parts.slice(index);
+    if (
+        !file.length ||
+        file.some((part) => !part || part === '.' || part === '..')
+    ) {
+        return undefined;
+    }
+    return { contentId, filename: file.join('/') };
+}
+
 /**
  * Contains logic to store content in permanent storage. Copies files from
  * temporary storage and deletes unused files.
@@ -165,7 +199,8 @@ export default class ContentStorer {
             (await this.copyFilesFromPasteSource(
                 fileReferencesInNewParams,
                 user,
-                newContentId
+                newContentId,
+                filesInOldParams
             )) || dirty;
 
         // If any paths to files were changed before (dirty === true), we have
@@ -462,34 +497,35 @@ export default class ContentStorer {
      * @param fileReferencesInParams The file references found in the parameters
      * @param user the user who wants to save the content
      * @param contentId the content the files will be attached to
+     * @param oldFiles files referenced by the stored version of this content
      * @returns true if file reference were changed and the changed parameters
      * must be saved
      */
     private async copyFilesFromPasteSource(
         fileReferencesInParams: IFileReference[],
         user: IUser,
-        contentId: string
+        contentId: string,
+        oldFiles: string[]
     ): Promise<boolean> {
         let changedSomething = false;
         for (const ref of fileReferencesInParams) {
             // Check for relative paths
-            log.debug(`Checking if file ${ref.filePath} is a relative path.`);
             // Pasted file paths can include punctuation preserved by the
             // filesystem (!, parentheses) and MongoS3 (also @) sanitizers.
             const matches = ref.filePath.match(pastedFilePattern);
             if (!matches || matches.length === 0) {
                 continue;
             }
-            const sourceContentId = matches[2];
-            const sourceFilename = matches[3];
-
-            log.debug(
-                `Copying pasted file ${sourceFilename} from ${sourceContentId}.`
-            );
+            const source = pastedFileSource(matches);
 
             // If something goes wrong we simply remove the file from the
             // reference.
             try {
+                if (!source) {
+                    throw new Error('Invalid pasted file reference');
+                }
+                const { contentId: sourceContentId, filename: sourceFilename } =
+                    source;
                 // We check for the unlikely case that the content file does not
                 // exist in the system anymore.
                 if (
@@ -498,10 +534,25 @@ export default class ContentStorer {
                         sourceFilename
                     ))
                 ) {
-                    log.error(
-                        `The file ${sourceFilename} does not exist in contentId ${contentId} when pasting. This should not happen. Silently ignoring this and removing the file reference...`
-                    );
                     throw new Error('pasted file not found');
+                }
+
+                // A paste back into its source can replace the last direct
+                // reference. Keep the original available for subsequent saves
+                // of the same draft and include it in the cleanup comparison.
+                if (
+                    sourceContentId === String(contentId) &&
+                    oldFiles.includes(sourceFilename)
+                ) {
+                    await this.contentManager.getContentFileStats(
+                        sourceContentId,
+                        sourceFilename,
+                        user
+                    );
+                    ref.filePath = sourceFilename;
+                    ref.context.params.path = sourceFilename;
+                    changedSomething = true;
+                    continue;
                 }
 
                 const sourceFileStream =
@@ -529,11 +580,11 @@ export default class ContentStorer {
                 // just saved file
                 ref.context.params.path = pastedFilename;
                 changedSomething = true;
-            } catch (error) {
+            } catch {
                 // If something went wrong, we remove the reference to the file
                 // from the params (except if it is actually a URL).
                 log.error(
-                    `Could not copy file ${sourceFilename} from ${sourceContentId}: ${error}. Removing the reference in the pasted content.`
+                    'Could not copy pasted file. Removing the reference in the pasted content.'
                 );
                 if (!this.isUrl(ref.context.params.path, ref.mimeType)) {
                     ref.context.params.path = '';
