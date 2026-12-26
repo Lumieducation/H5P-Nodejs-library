@@ -69,9 +69,7 @@ export async function validateContent(file: H5PFile): Promise<void> {
     } else if (file.tempFilePath) {
         await validateFileContent(file.tempFilePath, file.name);
     } else {
-        log.error(
-            `File has no data or tempFilePath for validation: ${file.name}`
-        );
+        log.error('Upload rejected: missing file data and temporary path.');
         throw new H5pError('upload-validation-error', {}, 400);
     }
 }
@@ -115,9 +113,7 @@ export async function validateFileContent(
     // relative paths. All callers are expected to pass absolute paths
     // produced by trusted middleware (e.g. file-upload temp files).
     if (!filePath || !filePath.trim() || !path.isAbsolute(filePath)) {
-        log.error(
-            `Invalid file path provided to validateFileContent: ${filePath}`
-        );
+        log.error('Upload rejected: invalid temporary file path.');
         throw new H5pError('upload-validation-error', {}, 400);
     }
     const resolvedPath = path.resolve(filePath);
@@ -126,7 +122,6 @@ export async function validateFileContent(
         .extname(originalFilename ?? filePath)
         .toLowerCase()
         .replace(/^\./, '');
-    const label = originalFilename ?? resolvedPath;
 
     const fileHandle = await open(resolvedPath, 'r');
     try {
@@ -135,7 +130,7 @@ export async function validateFileContent(
         if (bytesRead === 0) {
             return;
         }
-        validateContentBytes(buffer.subarray(0, bytesRead), ext, label);
+        validateContentBytes(buffer.subarray(0, bytesRead), ext);
     } finally {
         await fileHandle.close();
     }
@@ -167,7 +162,7 @@ export async function validateBufferContent(
 
     const ext = path.extname(filename).toLowerCase().replace(/^\./, '');
 
-    validateContentBytes(buffer.subarray(0, 1024), ext, filename);
+    validateContentBytes(buffer.subarray(0, 1024), ext);
 }
 
 /**
@@ -177,13 +172,10 @@ export async function validateBufferContent(
  * @param data the first bytes of the file (up to 1024)
  * @param ext the claimed extension (without leading dot), already lowercased;
  * an empty string means the original filename had no extension at all
- * @param label a path or filename used only for log messages
  */
-function validateContentBytes(data: Buffer, ext: string, label: string): void {
+function validateContentBytes(data: Buffer, ext: string): void {
     if (!ext) {
-        log.info(
-            `File has no extension in its original filename. Rejecting file: ${label}`
-        );
+        log.info('Upload rejected: missing file extension.');
         throw new H5pError('upload-validation-error', {}, 400);
     }
 
@@ -207,16 +199,12 @@ function validateContentBytes(data: Buffer, ext: string, label: string): void {
                 detectedExtensions.includes('txt') &&
                 looksLikeXmlOrHtml(data)
             ) {
-                log.info(
-                    `File detected as text but contains XML/HTML content. Rejecting file: ${label}`
-                );
+                log.info('Upload rejected: unexpected XML or HTML content.');
                 throw new H5pError('upload-validation-error', {}, 400);
             }
             return;
         }
-        log.info(
-            `File content mismatch: ${label} claims to be .${ext} but detected as ${detectedExtensions.join(', ')}. Rejecting file.`
-        );
+        log.info('Upload rejected: file content does not match its extension.');
         throw new H5pError(
             'upload-validation-error',
             {},
@@ -231,9 +219,7 @@ function validateContentBytes(data: Buffer, ext: string, label: string): void {
     // XML/SVG/HTML content that could enable XSS regardless of
     // the claimed extension.
     if (looksLikeXmlOrHtml(data)) {
-        log.info(
-            `File contains XML/HTML content but claims to be .${ext}. Rejecting file: ${label}`
-        );
+        log.info('Upload rejected: unexpected XML or HTML content.');
         throw new H5pError('upload-validation-error', {}, 400);
     }
 }
