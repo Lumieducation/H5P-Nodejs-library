@@ -5,6 +5,7 @@ import promisepipe from 'promisepipe';
 import { BufferWritableMock } from 'stream-mock';
 import { withDir, withFile } from 'tmp-promise';
 
+import Logger from '../src/helpers/Logger';
 import LibraryName from '../src/LibraryName';
 import {
     FileSanitizerResult,
@@ -129,6 +130,60 @@ describe('H5PEditor', () => {
             width: 300
         }
     };
+
+    it('keeps supplied upload details out of editor validation logs', async () => {
+        await withDir(
+            async ({ path: tmp }) => {
+                const { h5pEditor } = createH5PEditor(tmp);
+                const debug = vi
+                    .spyOn(Logger.prototype, 'debug')
+                    .mockImplementation(() => {});
+                try {
+                    const upload = (file: H5PFile) =>
+                        h5pEditor.saveContentFile(
+                            undefined,
+                            { name: 'image', type: 'image' },
+                            file,
+                            new User()
+                        );
+                    const image = {
+                        name: 'private.jpg',
+                        mimetype: 'image/jpeg',
+                        size: 1
+                    };
+                    await expect(
+                        upload({ ...image, mimetype: 'text/private' })
+                    ).rejects.toThrow('upload-validation-error');
+                    await expect(upload(image)).rejects.toThrow(
+                        'upload-validation-error'
+                    );
+                    await expect(
+                        upload({ ...image, data: Buffer.from('x') })
+                    ).rejects.toThrow('upload-validation-error');
+                    expect(
+                        debug.mock.calls.filter(
+                            ([message]) =>
+                                typeof message === 'string' &&
+                                message.startsWith('Invalid')
+                        )
+                    ).toEqual([
+                        [
+                            'Invalid file upload: MIME type does not match the field.'
+                        ],
+                        [
+                            'Invalid file upload: missing file data and temporary path.'
+                        ],
+                        [
+                            'Invalid image upload: could not read image dimensions.'
+                        ]
+                    ]);
+                } finally {
+                    debug.mockRestore();
+                }
+            },
+            { keep: false, unsafeCleanup: true }
+        );
+    });
 
     it.each(['permission', 'storage'])(
         'closes the upload stream after a %s failure',
@@ -303,9 +358,17 @@ describe('H5PEditor', () => {
         );
     });
 
-    it('sanitizes uploaded files when configured to do so', async () => {
+    it('sanitizes uploaded files when configured to do so', async ({
+        onTestFinished
+    }) => {
         await withDir(
             async ({ path: tempDirPath }) => {
+                const log = vi
+                    .spyOn(Logger.prototype, 'debug')
+                    .mockImplementation(() => {});
+                onTestFinished(() => {
+                    log.mockRestore();
+                });
                 // setup
                 const mockSanitizer: IFileSanitizer = {
                     name: 'Mock sanitizer',
@@ -344,6 +407,13 @@ describe('H5PEditor', () => {
                 // the whole file object) plus the original filename.
                 expect(sanitizeSpy).toHaveBeenCalledWith(
                     originalPath,
+                    'earth.JPG'
+                );
+                expect(log).toHaveBeenCalledWith(
+                    'Sanitized file with',
+                    mockSanitizer.name
+                );
+                expect(JSON.stringify(log.mock.calls)).not.toContain(
                     'earth.JPG'
                 );
             },
@@ -722,9 +792,15 @@ describe('H5PEditor', () => {
         );
     });
 
-    it('rejects files when malware is found', async () => {
+    it('rejects files when malware is found', async ({ onTestFinished }) => {
         await withDir(
             async ({ path: tempDirPath }) => {
+                const log = vi
+                    .spyOn(Logger.prototype, 'info')
+                    .mockImplementation(() => {});
+                onTestFinished(() => {
+                    log.mockRestore();
+                });
                 // setup
                 const mockMalwareScanner: IFileMalwareScanner = {
                     name: 'Mock malware scanner',
@@ -759,6 +835,12 @@ describe('H5PEditor', () => {
                         new User()
                     )
                 ).rejects.toThrow('upload-malware-found');
+                expect(log).toHaveBeenCalledWith(
+                    'Malware found by scanner Mock malware scanner: TestVirus. Rejecting file.'
+                );
+                expect(JSON.stringify(log.mock.calls)).not.toContain(
+                    'infected.jpg'
+                );
             },
             { keep: false, unsafeCleanup: true }
         );

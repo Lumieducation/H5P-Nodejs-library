@@ -8,6 +8,7 @@ import {
     validateContent,
     validateFileContent
 } from '../src/contentFileValidation';
+import Logger from '../src/helpers/Logger';
 import { H5PFile } from '../src/types';
 
 describe('validateFileContent', () => {
@@ -19,6 +20,58 @@ describe('validateFileContent', () => {
 
     afterEach(async () => {
         await rm(tmpDir, { recursive: true, force: true });
+    });
+
+    it('logs reasons without the upload name, extension or disk path', async () => {
+        const info = vi
+            .spyOn(Logger.prototype, 'info')
+            .mockImplementation(() => {});
+        const error = vi
+            .spyOn(Logger.prototype, 'error')
+            .mockImplementation(() => {});
+        try {
+            const diskPath = path.join(tmpDir, 'private.privateExtension');
+            await writeFile(diskPath, 'GIF89a');
+            await expect(validateFileContent(diskPath)).rejects.toThrow(
+                'upload-validation-error'
+            );
+            await expect(
+                validateBufferContent(Buffer.from('GIF89a'), 'private')
+            ).rejects.toThrow('upload-validation-error');
+            await expect(
+                validateBufferContent(Buffer.from('<html>'), 'private.txt')
+            ).rejects.toThrow('upload-validation-error');
+            await expect(
+                validateBufferContent(
+                    Buffer.from('\ufeff<html>'),
+                    'private.txt'
+                )
+            ).rejects.toThrow('upload-validation-error');
+            expect(info.mock.calls).toEqual([
+                ['Upload rejected: file content does not match its extension.'],
+                ['Upload rejected: missing file extension.'],
+                ['Upload rejected: unexpected XML or HTML content.'],
+                ['Upload rejected: unexpected XML or HTML content.']
+            ]);
+
+            await expect(
+                validateFileContent('private/relative')
+            ).rejects.toThrow('upload-validation-error');
+            await expect(
+                validateContent({
+                    name: 'private.png',
+                    mimetype: 'image/png',
+                    size: 1
+                })
+            ).rejects.toThrow('upload-validation-error');
+            expect(error.mock.calls).toEqual([
+                ['Upload rejected: invalid temporary file path.'],
+                ['Upload rejected: missing file data and temporary path.']
+            ]);
+        } finally {
+            info.mockRestore();
+            error.mockRestore();
+        }
     });
 
     it('accepts a valid PNG file', async () => {

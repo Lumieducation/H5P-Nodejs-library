@@ -661,7 +661,7 @@ export default class H5PEditor {
             (field.type === 'audio' && !file.mimetype.startsWith('audio/'))
         ) {
             log.debug(
-                `Invalid file upload: field type is ${field.type} but mimetype is ${file.mimetype}`
+                'Invalid file upload: MIME type does not match the field.'
             );
             throw new H5pError('upload-validation-error', {}, 400);
         }
@@ -669,7 +669,7 @@ export default class H5PEditor {
         // Ensure we have either a temporary file path or in-memory data to work with
         if (!file.tempFilePath && !file.data) {
             log.debug(
-                `Invalid file upload: no data or tempFilePath provided for file ${file.name}`
+                'Invalid file upload: missing file data and temporary path.'
             );
             throw new H5pError('upload-validation-error', {}, 400);
         }
@@ -682,7 +682,7 @@ export default class H5PEditor {
         if (positiveMalwareScanResults.length > 0) {
             for (const result of positiveMalwareScanResults) {
                 log.info(
-                    `Malware found in file ${file.name} by scanner ${result.scannerName}: ${result.viruses}. Rejecting file.`
+                    `Malware found by scanner ${result.scannerName}: ${result.viruses}. Rejecting file.`
                 );
             }
             // Remove the file from the temporary storage to make sure it can't
@@ -705,12 +705,7 @@ export default class H5PEditor {
                 // eslint-disable-next-line no-await-in-loop
                 const result = await this.sanitizeFile(sanitizer, file);
                 if (result == FileSanitizerResult.Sanitized) {
-                    log.debug(
-                        'Sanitized file',
-                        file.name,
-                        'with sanitizer',
-                        sanitizer.name
-                    );
+                    log.debug('Sanitized file with', sanitizer.name);
                 }
             } catch {
                 throw new H5pError('upload-validation-error', {}, 400);
@@ -731,10 +726,10 @@ export default class H5PEditor {
                     width: result.width
                 };
             }
-        } catch (error) {
+        } catch {
             // A caught error means that the file format is not supported or
             // that the file is corrupt.
-            log.debug(`Invalid image upload: ${error}`);
+            log.debug('Invalid image upload: could not read image dimensions.');
             throw new H5pError('upload-validation-error', {}, 400);
         }
 
