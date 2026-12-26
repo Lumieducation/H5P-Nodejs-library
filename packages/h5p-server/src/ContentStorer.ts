@@ -645,8 +645,9 @@ export default class ContentStorer {
         oldFiles: string[],
         newFiles: string[]
     ): Promise<void> {
+        const retainedFiles = new Set(newFiles);
         for (const file of oldFiles) {
-            if (!newFiles.some((f) => f === file)) {
+            if (!retainedFiles.has(file)) {
                 log.debug(
                     `Deleting unnecessary file ${file} from ${contentId}`
                 );
@@ -674,24 +675,19 @@ export default class ContentStorer {
         oldFiles: string[]
     ): Promise<IFileReference[]> {
         const filesToCopyFromTemporaryStorage: IFileReference[] = [];
-        const hashSet = new Set<string>();
+        const knownFiles = new Set(oldFiles);
 
         for (const ref of fileReferencesInNewParams) {
             // We mark the file to be copied over from temporary storage if the
             // file has a temporary marker.
             if (ref.temporary) {
-                // We only save temporary file for later copying, however, if
-                // the there isn't already a file with the exact name. This
-                // might be the case if the user presses "save" twice.
-                if (
-                    !hashSet.has(ref.filePath) &&
-                    !oldFiles.some((f) => f === ref.filePath)
-                ) {
+                // Skip paths saved previously or already queued in this save.
+                if (!knownFiles.has(ref.filePath)) {
                     filesToCopyFromTemporaryStorage.push(ref);
+                    knownFiles.add(ref.filePath);
                 }
                 // remove temporary file marker from parameters
                 ref.context.params.path = ref.filePath;
-                hashSet.add(ref.filePath);
             }
         }
         return filesToCopyFromTemporaryStorage;
