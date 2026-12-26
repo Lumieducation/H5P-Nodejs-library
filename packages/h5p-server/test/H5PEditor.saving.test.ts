@@ -8,6 +8,7 @@ import { withDir, withFile } from 'tmp-promise';
 import Logger from '../src/helpers/Logger';
 import LibraryName from '../src/LibraryName';
 import {
+    ContentPermission,
     FileSanitizerResult,
     H5PFile,
     IContentMetadata,
@@ -1429,7 +1430,14 @@ describe('H5PEditor', () => {
         );
     });
 
-    it('copies pasted images with storage-supported punctuation on create and update', async () => {
+    it.each([
+        ['../content/', '../'],
+        ['../middle/../content/', '../content/middle/../'],
+        [
+            '../content/second/../first/../',
+            '../second/../content/first/../content/'
+        ]
+    ])('copies pasted images from %s', async (from, update) => {
         await withDir(
             async ({ path: tempDirPath }) => {
                 const { h5pEditor, contentStorage } =
@@ -1456,6 +1464,10 @@ describe('H5PEditor', () => {
                     user
                 );
 
+                const read = vi.spyOn(
+                    h5pEditor.contentManager,
+                    'getContentFileStream'
+                );
                 const paste = async (prefix: string, targetId?: string) => {
                     const savedId = await h5pEditor.saveOrUpdateContent(
                         targetId,
@@ -1465,6 +1477,11 @@ describe('H5PEditor', () => {
                         },
                         mockupMetadata,
                         mockupMainLibraryName,
+                        user
+                    );
+                    expect(read).toHaveBeenLastCalledWith(
+                        String(sourceId),
+                        filename,
                         user
                     );
                     const { params } = await h5pEditor.getContent(
@@ -1479,12 +1496,100 @@ describe('H5PEditor', () => {
                     return savedId;
                 };
 
-                const createdId = await paste('../content/');
-                expect(await paste('../', createdId)).toBe(createdId);
+                const createdId = await paste(from);
+                expect(await paste(update, createdId)).toBe(createdId);
             },
             { keep: false, unsafeCleanup: true }
         );
     });
+
+    it('checks view permission on the original source of a nested paste', async () => {
+        await withDir(
+            async ({ path: tempDirPath }) => {
+                const { h5pEditor, contentStorage } =
+                    createH5PEditor(tempDirPath);
+                const user = new User();
+                await h5pEditor.libraryManager.installFromDirectory(
+                    path.resolve(
+                        'test/data/sample-content/H5P.GreetingCard-1.0'
+                    )
+                );
+                const check = vi
+                    .spyOn(h5pEditor.permissionSystem, 'checkForContent')
+                    .mockImplementation(
+                        async (_, permission, id) =>
+                            permission !== ContentPermission.View ||
+                            id !== 'original'
+                    );
+                const exists = vi
+                    .spyOn(h5pEditor.contentManager, 'contentFileExists')
+                    .mockResolvedValue(true);
+                const read = vi.spyOn(contentStorage, 'getFileStream');
+                const id = await h5pEditor.saveOrUpdateContent(
+                    undefined,
+                    {
+                        greeting: 'Hello!',
+                        image: {
+                            path: '../middle/../content/original/images/photo.jpg'
+                        }
+                    },
+                    mockupMetadata,
+                    mockupMainLibraryName,
+                    user
+                );
+                expect(exists).toHaveBeenCalledWith(
+                    'original',
+                    'images/photo.jpg'
+                );
+                expect(check).toHaveBeenCalledWith(
+                    user,
+                    ContentPermission.View,
+                    'original'
+                );
+                expect(read).not.toHaveBeenCalled();
+                const { params } = await h5pEditor.getContent(id, user);
+                expect(params.params.image.path).toBe('');
+            },
+            { keep: false, unsafeCleanup: true }
+        );
+    });
+
+    it.each([
+        '../middle/../content/original/',
+        '../middle/../original/images/../photo.jpg',
+        '../middle/../../original/photo.jpg',
+        '../middle/../original//photo.jpg'
+    ])(
+        'does not resolve malformed clipboard path %s against storage',
+        async (pastedPath) => {
+            await withDir(
+                async ({ path: tempDirPath }) => {
+                    const { h5pEditor } = createH5PEditor(tempDirPath);
+                    await h5pEditor.libraryManager.installFromDirectory(
+                        path.resolve(
+                            'test/data/sample-content/H5P.GreetingCard-1.0'
+                        )
+                    );
+                    const exists = vi.spyOn(
+                        h5pEditor.contentManager,
+                        'contentFileExists'
+                    );
+                    const user = new User();
+                    const id = await h5pEditor.saveOrUpdateContent(
+                        undefined,
+                        { greeting: 'Hello!', image: { path: pastedPath } },
+                        mockupMetadata,
+                        mockupMainLibraryName,
+                        user
+                    );
+                    expect(exists).not.toHaveBeenCalled();
+                    const { params } = await h5pEditor.getContent(id, user);
+                    expect(params.params.image.path).toBe('');
+                },
+                { keep: false, unsafeCleanup: true }
+            );
+        }
+    );
 
     it('ignores relative paths in content', async () => {
         // This tests deals with the unlikely case that something went
