@@ -34,6 +34,10 @@ const pastedFilePattern = /^\.\.\/(content\/)?([\w\-._]+)\/([\w\-./!()@]+)$/;
 function pastedFileSource(
     match: RegExpMatchArray
 ): { contentId: string; filename: string } | undefined {
+    // Leave the single-paste path semantics to the configured storage.
+    if (!match[3].startsWith('../')) {
+        return { contentId: match[2], filename: match[3] };
+    }
     let contentId = match[2];
     if (contentId === '.' || contentId === '..') {
         return undefined;
@@ -195,7 +199,8 @@ export default class ContentStorer {
             (await this.copyFilesFromPasteSource(
                 fileReferencesInNewParams,
                 user,
-                newContentId
+                newContentId,
+                filesInOldParams
             )) || dirty;
 
         // If any paths to files were changed before (dirty === true), we have
@@ -492,13 +497,15 @@ export default class ContentStorer {
      * @param fileReferencesInParams The file references found in the parameters
      * @param user the user who wants to save the content
      * @param contentId the content the files will be attached to
+     * @param oldFiles files referenced by the stored version of this content
      * @returns true if file reference were changed and the changed parameters
      * must be saved
      */
     private async copyFilesFromPasteSource(
         fileReferencesInParams: IFileReference[],
         user: IUser,
-        contentId: string
+        contentId: string,
+        oldFiles: string[]
     ): Promise<boolean> {
         let changedSomething = false;
         for (const ref of fileReferencesInParams) {
@@ -528,6 +535,24 @@ export default class ContentStorer {
                     ))
                 ) {
                     throw new Error('pasted file not found');
+                }
+
+                // A paste back into its source can replace the last direct
+                // reference. Keep the original available for subsequent saves
+                // of the same draft and include it in the cleanup comparison.
+                if (
+                    sourceContentId === String(contentId) &&
+                    oldFiles.includes(sourceFilename)
+                ) {
+                    await this.contentManager.getContentFileStats(
+                        sourceContentId,
+                        sourceFilename,
+                        user
+                    );
+                    ref.filePath = sourceFilename;
+                    ref.context.params.path = sourceFilename;
+                    changedSomething = true;
+                    continue;
                 }
 
                 const sourceFileStream =

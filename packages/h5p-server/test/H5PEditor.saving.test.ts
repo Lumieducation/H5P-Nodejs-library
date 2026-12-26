@@ -1503,56 +1503,112 @@ describe('H5PEditor', () => {
         );
     });
 
-    it('checks view permission on the original source of a nested paste', async () => {
-        await withDir(
-            async ({ path: tempDirPath }) => {
-                const { h5pEditor, contentStorage } =
-                    createH5PEditor(tempDirPath);
-                const user = new User();
-                await h5pEditor.libraryManager.installFromDirectory(
-                    path.resolve(
-                        'test/data/sample-content/H5P.GreetingCard-1.0'
-                    )
-                );
-                const check = vi
-                    .spyOn(h5pEditor.permissionSystem, 'checkForContent')
-                    .mockImplementation(
-                        async (_, permission, id) =>
-                            permission !== ContentPermission.View ||
-                            id !== 'original'
+    it.each(['../', '../middle/../content/'])(
+        'retains the only image pasted back into its source twice (%s)',
+        async (prefix) => {
+            await withDir(
+                async ({ path: tempDirPath }) => {
+                    const { h5pEditor, contentStorage } =
+                        createH5PEditor(tempDirPath);
+                    const user = new User();
+                    await h5pEditor.libraryManager.installFromDirectory(
+                        path.resolve(
+                            'test/data/sample-content/H5P.GreetingCard-1.0'
+                        )
                     );
-                const exists = vi
-                    .spyOn(h5pEditor.contentManager, 'contentFileExists')
-                    .mockResolvedValue(true);
-                const read = vi.spyOn(contentStorage, 'getFileStream');
-                const id = await h5pEditor.saveOrUpdateContent(
-                    undefined,
-                    {
-                        greeting: 'Hello!',
-                        image: {
-                            path: '../middle/../content/original/images/photo.jpg'
-                        }
-                    },
-                    mockupMetadata,
-                    mockupMainLibraryName,
-                    user
-                );
-                expect(exists).toHaveBeenCalledWith(
-                    'original',
-                    'images/photo.jpg'
-                );
-                expect(check).toHaveBeenCalledWith(
-                    user,
-                    ContentPermission.View,
-                    'original'
-                );
-                expect(read).not.toHaveBeenCalled();
-                const { params } = await h5pEditor.getContent(id, user);
-                expect(params.params.image.path).toBe('');
-            },
-            { keep: false, unsafeCleanup: true }
-        );
-    });
+                    const filename = 'images/earth.jpg';
+                    const id = await contentStorage.addContent(
+                        mockupMetadata,
+                        { image: { path: filename } },
+                        user
+                    );
+                    await contentStorage.addFile(
+                        id,
+                        filename,
+                        createReadStream(
+                            'test/data/sample-content/content/earth.jpg'
+                        ),
+                        user
+                    );
+                    const save = () =>
+                        h5pEditor.saveOrUpdateContent(
+                            id,
+                            {
+                                greeting: 'Hello!',
+                                image: { path: `${prefix}${id}/${filename}` }
+                            },
+                            mockupMetadata,
+                            mockupMainLibraryName,
+                            user
+                        );
+                    // The still-open editor submits the same clipboard path again.
+                    await save();
+                    await save();
+                    const { params } = await h5pEditor.getContent(id, user);
+                    expect(params.params.image.path).toBe(filename);
+                    await expect(
+                        contentStorage.fileExists(id, filename)
+                    ).resolves.toBe(true);
+                },
+                { keep: false, unsafeCleanup: true }
+            );
+        }
+    );
+
+    it.each([
+        ['../middle/../content/original/', 'images/photo.jpg'],
+        ['../original/', 'images/./photo.jpg'],
+        ['../content/original/', 'images//photo.jpg']
+    ])(
+        'checks source view permission and preserves the local path for %s%s',
+        async (prefix, filename) => {
+            await withDir(
+                async ({ path: tempDirPath }) => {
+                    const { h5pEditor, contentStorage } =
+                        createH5PEditor(tempDirPath);
+                    const user = new User();
+                    await h5pEditor.libraryManager.installFromDirectory(
+                        path.resolve(
+                            'test/data/sample-content/H5P.GreetingCard-1.0'
+                        )
+                    );
+                    const check = vi
+                        .spyOn(h5pEditor.permissionSystem, 'checkForContent')
+                        .mockImplementation(
+                            async (_, permission, id) =>
+                                permission !== ContentPermission.View ||
+                                id !== 'original'
+                        );
+                    const exists = vi
+                        .spyOn(h5pEditor.contentManager, 'contentFileExists')
+                        .mockResolvedValue(true);
+                    const read = vi.spyOn(contentStorage, 'getFileStream');
+                    const id = await h5pEditor.saveOrUpdateContent(
+                        undefined,
+                        {
+                            greeting: 'Hello!',
+                            image: {
+                                path: prefix + filename
+                            }
+                        },
+                        mockupMetadata,
+                        mockupMainLibraryName,
+                        user
+                    );
+                    expect(exists).toHaveBeenCalledWith('original', filename);
+                    expect(check).toHaveBeenCalledWith(
+                        user,
+                        ContentPermission.View,
+                        'original'
+                    );
+                    expect(read).not.toHaveBeenCalled();
+                    const { params } = await h5pEditor.getContent(id, user);
+                    expect(params.params.image.path).toBe('');
+                },
+                { keep: false, unsafeCleanup: true }
+            );
+        }
+    );
 
     it.each([
         '../middle/../content/original/',
