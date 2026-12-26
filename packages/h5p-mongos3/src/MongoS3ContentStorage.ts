@@ -18,7 +18,7 @@ import {
 
 import listFilesForDeletion from './listFilesForDeletion';
 import {
-    validateFilename,
+    validateMediaFilename,
     sanitizeFilename,
     deleteObjects,
     isMissingOrInaccessibleHead,
@@ -191,7 +191,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
         user: IUser
     ): Promise<void> {
         log.debug('Uploading content file to S3 storage.');
-        validateFilename(filename);
+        validateMediaFilename(filename, this.options?.invalidCharactersRegexp);
         const key = MongoS3ContentStorage.getS3Key(contentId, filename);
 
         try {
@@ -329,7 +329,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
         filename: string
     ): Promise<boolean> {
         log.debug('Checking if content file exists in S3 storage.');
-        validateFilename(filename);
+        validateMediaFilename(filename, this.options?.invalidCharactersRegexp);
 
         if (!contentId) {
             log.error(`ContentId not set!`);
@@ -356,7 +356,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
         filename: string,
         user: IUser
     ): Promise<IFileStats> {
-        validateFilename(filename);
+        validateMediaFilename(filename, this.options?.invalidCharactersRegexp);
 
         const head = await this.headFile(contentId, filename);
         if (!head) {
@@ -386,7 +386,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
         rangeEnd?: number
     ): Promise<Readable> {
         log.debug('Getting stream for content file from S3 storage.');
-        validateFilename(filename);
+        validateMediaFilename(filename, this.options?.invalidCharactersRegexp);
 
         if (!contentId) {
             log.error(`ContentId not set!`);

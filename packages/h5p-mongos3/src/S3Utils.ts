@@ -6,6 +6,7 @@ import { H5pError, Logger, utils } from '@lumieducation/h5p-server';
 const { generalizedSanitizeFilename } = utils;
 
 const log = new Logger('S3Utils');
+const defaultInvalidCharacters = /[^A-Za-z0-9\-._!()@/]/;
 
 export function getS3UploadDebugMessage(error: {
     $metadata?: { httpStatusCode?: number };
@@ -53,11 +54,31 @@ export function validateFilename(
     // Start at zero without changing a shared storage option.
     const invalidCharacters = invalidCharactersRegExp
         ? new RegExp(invalidCharactersRegExp)
-        : /[^A-Za-z0-9\-._!()@/]/;
+        : defaultInvalidCharacters;
     if (invalidCharacters.test(filename)) {
         log.error('Found illegal character in filename');
         throw new H5pError('illegal-filename', { filename }, 400);
     }
+}
+
+/**
+ * Temporary and content storage historically accepted the default character
+ * set even with a stricter sanitizer. Keep those names usable and allow a
+ * configured rule to admit additional characters in media names.
+ */
+export function validateMediaFilename(
+    filename: string,
+    invalidCharactersRegExp?: RegExp
+): void {
+    // Never let a relaxed character rule introduce Windows paths or controls.
+    const useCustomRule =
+        invalidCharactersRegExp &&
+        defaultInvalidCharacters.test(filename) &&
+        !/^[a-z]:|[\\\p{Cc}]/iu.test(filename);
+    validateFilename(
+        filename,
+        useCustomRule ? invalidCharactersRegExp : undefined
+    );
 }
 
 /**
@@ -78,7 +99,7 @@ export function sanitizeFilename(
 ): string {
     return generalizedSanitizeFilename(
         filename,
-        invalidCharactersRegExp ?? /[^A-Za-z0-9\-._!()@/]/g,
+        invalidCharactersRegExp ?? new RegExp(defaultInvalidCharacters, 'g'),
         maxFileLength
     );
 }
