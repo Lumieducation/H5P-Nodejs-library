@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.26](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.25...v11.0.26) (2026-12-26)
+
+**Note:** Version bump only for package @lumieducation/h5p-html-exporter
+
 ## [11.0.23](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.22...v11.0.23) (2026-12-23)
 
 ### Bug Fixes
