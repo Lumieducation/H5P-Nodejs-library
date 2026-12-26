@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.29](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.28...v11.0.29) (2026-12-26)
+
+**Note:** Version bump only for package @lumieducation/h5p-mongos3
+
 ## [11.0.28](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.27...v11.0.28) (2026-12-26)
 
 **Note:** Version bump only for package @lumieducation/h5p-mongos3
