@@ -195,6 +195,15 @@ There are already default implementations that you can use:
 - There are implementations of the storage classes for MongoDB and S3 in the
   {@link "@lumieducation/h5p-mongos3"} package.
 
+For S3 media, set the same `invalidCharactersRegexp` on
+`S3TemporaryFileStorage` and `MongoS3ContentStorage`. For example,
+`/[^a-zA-Z0-9._/ -]/g` keeps spaces in filenames through upload and
+retrieval. Use a global pattern that excludes all unwanted characters.
+The pattern filters new names during sanitization. Existing names that
+pass the default validation remain accessible even with a stricter filter.
+Absolute paths, parent-directory references, backslashes and control
+characters remain invalid.
+
 ## Calling maintenance functions regularly
 
 The implementation needs to call several function regularly (comparable to a

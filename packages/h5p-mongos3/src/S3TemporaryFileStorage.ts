@@ -14,7 +14,7 @@ import {
 } from '@lumieducation/h5p-server';
 
 import {
-    validateFilename,
+    validateMediaFilename,
     sanitizeFilename,
     isMissingOrInaccessibleHead,
     getS3UploadDebugMessage
@@ -86,7 +86,7 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
      */
     public async deleteFile(filename: string, _ownerId: string): Promise<void> {
         log.debug('Deleting a temporary file.');
-        validateFilename(filename);
+        validateMediaFilename(filename, this.options?.invalidCharactersRegexp);
 
         if (!filename) {
             log.error(`Filename empty!`);
@@ -115,7 +115,7 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
      */
     public async fileExists(filename: string, _user: IUser): Promise<boolean> {
         log.debug('Checking if a temporary file exists.');
-        validateFilename(filename);
+        validateMediaFilename(filename, this.options?.invalidCharactersRegexp);
 
         return Boolean(await this.headFile(filename));
     }
@@ -131,7 +131,7 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
         filename: string,
         _user: IUser
     ): Promise<IFileStats> {
-        validateFilename(filename);
+        validateMediaFilename(filename, this.options?.invalidCharactersRegexp);
 
         const head = await this.headFile(filename);
         if (!head) {
@@ -157,7 +157,7 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
         rangeEnd?: number
     ): Promise<Readable> {
         log.debug('Getting a temporary file stream.');
-        validateFilename(filename);
+        validateMediaFilename(filename, this.options?.invalidCharactersRegexp);
 
         if (!filename) {
             log.error(`Filename empty!`);
@@ -229,7 +229,7 @@ export default class S3TemporaryFileStorage implements ITemporaryFileStorage {
         expirationTime: Date
     ): Promise<ITemporaryFile> {
         log.debug('Saving temporary file.');
-        validateFilename(filename);
+        validateMediaFilename(filename, this.options?.invalidCharactersRegexp);
 
         if (!filename) {
             log.error(`Filename empty!`);
