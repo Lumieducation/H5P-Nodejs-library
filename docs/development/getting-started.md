@@ -46,6 +46,9 @@ following cases:
   package are located in `test/data`. Data used for only single packages is
   located in the respective `package/<name>/test/data` folder.
 
+See [Code architecture](architecture.md) for diagrams of how the packages work
+together and how `h5p-server` is structured internally.
+
 ## Building the TypeScript files
 
 You must transpile the TypeScript files to ES5 for the project to work (the

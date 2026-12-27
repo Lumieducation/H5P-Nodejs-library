@@ -44,6 +44,9 @@ functionality in the packages, which is not listed here.
 The player is simpler, as it doesn't have as many endpoints, but works in a
 comparable way to the structure in the diagram.
 
+If you want to know how the packages and the classes inside `h5p-server` work
+together, see [Code architecture](../development/architecture.md).
+
 ## Example implementation
 
 There is a basic example implementation of the server and client (blue parts)
