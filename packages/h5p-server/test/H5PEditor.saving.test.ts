@@ -186,44 +186,58 @@ describe('H5PEditor', () => {
         );
     });
 
-    it('rejects a lost temporary upload before handing a stream to storage', async () => {
-        await withDir(
-            async ({ path: tempPath }) => {
-                const tempFilePath = path.join(tempPath, 'sample.txt');
-                await writeFile(tempFilePath, 'sample');
-                const { h5pEditor } = createH5PEditor(tempPath, undefined, {
-                    fileSanitizers: [
-                        {
-                            name: 'Simulate cleanup after validation',
-                            sanitize: async (filePath) => {
-                                await unlink(filePath);
-                                return FileSanitizerResult.Ignored;
+    it.each(['before', 'after'])(
+        'rejects a temporary upload lost %s validation without exposing its path',
+        async (when) => {
+            await withDir(
+                async ({ path: tempPath }) => {
+                    const tempFilePath = path.join(tempPath, 'sample.txt');
+                    const data = Buffer.from('sample');
+                    if (when === 'after') {
+                        await writeFile(tempFilePath, data);
+                    }
+                    const { h5pEditor } = createH5PEditor(tempPath, undefined, {
+                        fileSanitizers: [
+                            {
+                                name: 'Simulate cleanup after validation',
+                                sanitize: async (filePath) => {
+                                    await unlink(filePath);
+                                    return FileSanitizerResult.Ignored;
+                                }
                             }
-                        }
-                    ]
-                });
-                const addFile = vi
-                    .spyOn(h5pEditor.temporaryFileManager, 'addFile')
-                    .mockRejectedValue(new Error('Unexpected storage call'));
+                        ]
+                    });
+                    const addFile = vi
+                        .spyOn(h5pEditor.temporaryFileManager, 'addFile')
+                        .mockRejectedValue(
+                            new Error('Unexpected storage call')
+                        );
 
-                await expect(
-                    h5pEditor.saveContentFile(
-                        undefined,
-                        { name: 'file', type: 'file' },
-                        {
-                            name: 'sample.txt',
-                            mimetype: 'text/plain',
-                            tempFilePath,
-                            size: (await stat(tempFilePath)).size
-                        },
-                        new User()
-                    )
-                ).rejects.toMatchObject({ code: 'ENOENT' });
-                expect(addFile).not.toHaveBeenCalled();
-            },
-            { keep: false, unsafeCleanup: true }
-        );
-    });
+                    await expect(
+                        h5pEditor.saveContentFile(
+                            undefined,
+                            { name: 'file', type: 'file' },
+                            {
+                                name: 'sample.txt',
+                                mimetype: 'text/plain',
+                                tempFilePath,
+                                size: data.length
+                            },
+                            new User()
+                        )
+                    ).rejects.toMatchObject({
+                        errorId: 'package-file-unavailable',
+                        message: 'package-file-unavailable',
+                        httpStatusCode: 500,
+                        replacements: {},
+                        debugMessage: undefined
+                    });
+                    expect(addFile).not.toHaveBeenCalled();
+                },
+                { keep: false, unsafeCleanup: true }
+            );
+        }
+    );
 
     it.each(['permission', 'storage'])(
         'closes the upload stream after a %s failure',

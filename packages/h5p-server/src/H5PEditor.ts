@@ -638,6 +638,7 @@ export default class H5PEditor {
      * @param file information about the uploaded file; either data or
      * tempFilePath must be used!
      * @returns information about the uploaded file
+     * @throws H5pError if the temporary upload cannot be opened
      */
     public async saveContentFile(
         contentId: ContentId,
@@ -697,7 +698,15 @@ export default class H5PEditor {
         }
 
         // Validate that the file content matches the claimed extension
-        await validateContent(file);
+        try {
+            await validateContent(file);
+        } catch (error) {
+            // Keep local upload paths out of the public error response.
+            if ((error as NodeJS.ErrnoException)?.syscall === 'open') {
+                throw new H5pError('package-file-unavailable', {}, 500);
+            }
+            throw error;
+        }
 
         // Sanitize the file if possible
         for (const sanitizer of this.fileSanitizers) {
@@ -779,10 +788,14 @@ export default class H5PEditor {
             dataStream = new PassThrough();
             dataStream.end(file.data);
         } else if (file.tempFilePath) {
-            dataStream = createReadStream(file.tempFilePath);
-            // Storage attaches its readers after permission and name checks.
-            // Handle open errors here while the stream is still paused.
-            await once(dataStream, 'open');
+            try {
+                dataStream = createReadStream(file.tempFilePath);
+                // Storage attaches its readers after permission and name checks.
+                // Handle open errors here while the stream is still paused.
+                await once(dataStream, 'open');
+            } catch {
+                throw new H5pError('package-file-unavailable', {}, 500);
+            }
         } else {
             throw new Error(
                 'Either file.data or file.tempFilePath must be used!'
