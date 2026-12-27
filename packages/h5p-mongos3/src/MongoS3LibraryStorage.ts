@@ -23,6 +23,7 @@ import {
 import listFilesForDeletion from './listFilesForDeletion';
 import {
     deleteObjects,
+    listS3Files,
     getS3UploadDebugMessage,
     validateFilename
 } from './S3Utils';
@@ -574,21 +575,9 @@ export default class MongoS3LibraryStorage implements ILibraryStorage {
      */
     public async getLanguages(library: ILibraryName): Promise<string[]> {
         const prefix = this.getS3Key(library, 'language');
-        let files: string[] = [];
+        let files: string[];
         try {
-            let ret;
-            do {
-                log.debug(`Requesting list from S3 storage.`);
-                ret = await this.s3.listObjectsV2({
-                    Bucket: this.options.s3Bucket,
-                    Prefix: prefix,
-                    ContinuationToken: ret?.NextContinuationToken,
-                    MaxKeys: 1000
-                });
-                files = files.concat(
-                    ret.Contents.map((c) => c.Key.substr(prefix.length))
-                );
-            } while (ret.IsTruncated && ret.NextContinuationToken);
+            files = await listS3Files(this.s3, this.options.s3Bucket, prefix);
         } catch (error) {
             log.debug(
                 `There was an error while getting list of files from S3. This might not be a problem if no languages were added to the library.`
@@ -690,22 +679,12 @@ export default class MongoS3LibraryStorage implements ILibraryStorage {
         options: { withMetadata?: boolean } = { withMetadata: true }
     ): Promise<string[]> {
         const prefix = this.getS3Key(library, '');
-        let files: string[] = [];
+        let files: string[];
         try {
-            let ret;
-            do {
-                log.debug(`Requesting list from S3 storage.`);
-                ret = await this.s3.listObjectsV2({
-                    Bucket: this.options.s3Bucket,
-                    Prefix: prefix,
-                    ContinuationToken: ret?.NextContinuationToken,
-                    MaxKeys: 1000
-                });
-                files = files.concat(
-                    ret.Contents.map((c) => c.Key.substr(prefix.length))
-                );
-            } while (ret.IsTruncated && ret.NextContinuationToken);
+            files = await listS3Files(this.s3, this.options.s3Bucket, prefix);
         } catch (error) {
+            // Library updates also list files before clearing them. Rethrowing
+            // here can trigger LibraryManager's delete-on-failure cleanup.
             log.debug(
                 `There was an error while getting list of files from S3. This might not be a problem if no languages were added to the library.`
             );

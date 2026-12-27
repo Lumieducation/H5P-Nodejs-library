@@ -21,6 +21,8 @@ import {
     validateMediaFilename,
     sanitizeFilename,
     deleteObjects,
+    InvalidS3ContinuationError,
+    listS3Files,
     isMissingOrInaccessibleHead,
     getS3UploadDebugMessage
 } from './S3Utils';
@@ -554,6 +556,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
      * @param contentId the piece of content
      * @param user the user who wants to access the piece of content
      * @returns a list of files that are used in the piece of content, e.g. ['image1.png', 'video2.mp4']
+     * @throws InvalidS3ContinuationError if a truncated page has a missing or repeated token
      */
     public async listFiles(
         contentId: ContentId,
@@ -562,23 +565,12 @@ export default class MongoS3ContentStorage implements IContentStorage {
         log.debug(`Listing files in content object with id ${contentId}.`);
 
         const prefix = MongoS3ContentStorage.getS3Key(contentId, '');
-        let files: string[] = [];
+        let files: string[];
         try {
-            let ret;
-            do {
-                log.debug(`Requesting list from S3 storage.`);
-                // eslint-disable-next-line no-await-in-loop
-                ret = await this.s3.listObjectsV2({
-                    Bucket: this.options.s3Bucket,
-                    Prefix: prefix,
-                    ContinuationToken: ret?.NextContinuationToken,
-                    MaxKeys: 1000
-                });
-                files = files.concat(
-                    ret.Contents.map((c) => c.Key.substr(prefix.length))
-                );
-            } while (ret.IsTruncated && ret.NextContinuationToken);
+            files = await listS3Files(this.s3, this.options.s3Bucket, prefix);
         } catch (error) {
+            // PackageExporter treats an empty list as content without media.
+            if (error instanceof InvalidS3ContinuationError) throw error;
             log.debug(
                 `There was an error while getting list of files from S3. This might not be a problem if no files were added to the content object.`
             );
