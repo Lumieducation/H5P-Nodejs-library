@@ -18,21 +18,26 @@ export default class RedisLockProvider implements ILockProvider {
         options: { timeout: number; maxOccupationTime: number }
     ): Promise<T> {
         let unlock: { (): Promise<void> };
+        let timedOut = false;
         try {
             log.debug(`Attempting to acquire lock for key ${key}.`);
             unlock = await lock(this.redis, key, {
                 timeout: options.maxOccupationTime, // confusingly the names are reversed
                 failAfter: options.timeout, // confusingly the names are reversed
-                pollingInterval: this.options?.retryTime ?? 5
+                pollingInterval: this.options?.retryTime ?? 5,
+                onFail: () => {
+                    // only called if failAfter has expired
+                    timedOut = true;
+                }
             });
         } catch (error) {
-            if (error.message.startsWith('Lock could not be acquire for')) {
-                // the spelling mistake was made in the library...
+            if (timedOut) {
                 log.debug(
                     `There was a timeout when trying to acquire key for ${key}`
                 );
                 throw new Error('timeout', { cause: error });
             }
+            throw error;
         }
 
         try {
