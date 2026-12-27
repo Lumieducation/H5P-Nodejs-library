@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.30](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.29...v11.0.30) (2026-12-27)
+
+### Bug Fixes
+
+- **h5p-mongos3:** stop cycling through incomplete S3 listings ([#4793](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4793)) ([5429842](https://github.com/Lumieducation/H5P-Nodejs-library/commit/5429842e5afecca16d34dfee2ba9b321939ac528))
+
 ## [11.0.29](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.28...v11.0.29) (2026-12-26)
 
 **Note:** Version bump only for package @lumieducation/h5p-mongos3
