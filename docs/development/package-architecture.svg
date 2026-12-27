@@ -1,0 +1,116 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="944" height="782" viewBox="8 4 944 782" role="img" aria-label="Layered architecture of the H5P Node.js packages, from browser to storage backends"><style>text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans",Arial,sans-serif}
+
+text{fill:#171717}.n{font-size:14px;font-weight:600}.q{font-size:12.5px}.s{font-size:12px;fill:#666}
+.h{font-size:11px;font-weight:600;letter-spacing:.05em;fill:#666}.m{font-family:monospace;font-size:11px}
+rect{stroke:#ddd;fill:#fff}.z{fill:#f5f5f5}
+.p{fill:rgba(234,179,8,.18);stroke:#ca8a04;stroke-width:1.5}.y{fill:rgba(37,99,235,.16);stroke:#3b82f6;stroke-width:3}.x{fill:rgba(128,128,128,.16);stroke:#777;stroke-dasharray:5 4}
+.core{fill:rgba(234,179,8,.10);stroke:#ca8a04;stroke-width:2}.i{stroke:#171717}
+path.l,path.d{stroke:#666;fill:none;stroke-width:1.4}.d{stroke-dasharray:5 4}
+marker path{fill:#666}marker .o{fill:#fff;stroke:#666}
+
+.bg{fill:#fff;stroke:none}</style><rect class="bg" x="0" y="0" width="960" height="800"/><defs>
+<marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z"/></marker>
+<marker id="b" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="10" markerHeight="10" orient="auto"><path class="o" d="M1 1L11 6L1 11z"/></marker></defs>
+<rect class="z" x="10" y="10" width="940" height="112" rx="8"/>
+<text class="h" x="26" y="32" text-anchor="start">BROWSER</text>
+<rect class="p" x="26" y="46" width="284" height="60" rx="8"/>
+<text class="n" x="168.0" y="72" text-anchor="middle">h5p-react</text>
+<text class="s" x="168.0" y="92" text-anchor="middle">H5PPlayerUI, H5PEditorUI</text>
+<rect class="p" x="338" y="46" width="284" height="60" rx="8"/>
+<text class="n" x="480.0" y="72" text-anchor="middle">h5p-webcomponents</text>
+<text class="s" x="480.0" y="92" text-anchor="middle">&lt;h5p-player&gt;, &lt;h5p-editor&gt;</text>
+<rect class="x" x="650" y="46" width="284" height="60" rx="8"/>
+<text class="n" x="792.0" y="72" text-anchor="middle">H5P core JS</text>
+<text class="s" x="792.0" y="92" text-anchor="middle">separate download, renders content</text>
+<path class="l" d="M310 76L336 76" marker-end="url(#a)"/>
+<path class="l" d="M622 76L648 76" marker-end="url(#a)"/>
+<text class="s" x="490.0" y="146" text-anchor="start">load and save (your callbacks)</text>
+<text class="s" x="802.0" y="146" text-anchor="start">AJAX calls, files, user state</text>
+<rect class="z" x="10" y="166" width="940" height="116" rx="8"/>
+<text class="h" x="26" y="190" text-anchor="start">YOUR NODE.JS APPLICATION</text>
+<rect class="p" x="26" y="208" width="284" height="60" rx="8"/>
+<text class="n" x="168.0" y="234" text-anchor="middle">h5p-html-exporter</text>
+<text class="s" x="168.0" y="254" text-anchor="middle">content as one standalone HTML file</text>
+<rect class="y" x="338" y="208" width="284" height="60" rx="8"/>
+<text class="n" x="480.0" y="234" text-anchor="middle">Your own routes</text>
+<text class="s" x="480.0" y="254" text-anchor="middle">pages, auth, content list</text>
+<rect class="p" x="650" y="208" width="284" height="60" rx="8"/>
+<text class="n" x="792.0" y="234" text-anchor="middle">h5p-express</text>
+<text class="s" x="792.0" y="254" text-anchor="middle">ready-made Express routers</text>
+<path class="l" d="M480.0 106L480.0 206" marker-end="url(#a)"/>
+<path class="l" d="M792.0 106L792.0 206" marker-end="url(#a)"/>
+<rect class="core" x="10" y="318" width="940" height="262" rx="8"/>
+<text class="n" x="26" y="342" text-anchor="start">h5p-server</text>
+<rect class="c" x="26" y="356" width="284" height="34" rx="6"/>
+<text class="m" x="168.0" y="378" text-anchor="middle">H5PPlayer</text>
+<rect class="c" x="338" y="356" width="284" height="34" rx="6"/>
+<text class="m" x="480.0" y="378" text-anchor="middle">H5PEditor</text>
+<rect class="c" x="650" y="356" width="284" height="34" rx="6"/>
+<text class="m" x="792.0" y="378" text-anchor="middle">H5PAjaxEndpoint, LibraryAdministration</text>
+<path class="l" d="M168.0 268L168.0 354" marker-end="url(#a)"/>
+<path class="l" d="M480.0 268L480.0 354" marker-end="url(#a)"/>
+<path class="l" d="M792.0 268L792.0 354" marker-end="url(#a)"/>
+<path class="l" d="M400 268L270 354" marker-end="url(#a)"/>
+<path class="l" d="M480 390L480 410" marker-end="url(#a)"/>
+<rect class="c" x="26" y="412" width="908" height="52" rx="6"/>
+<text class="m" x="480" y="433" text-anchor="middle">ContentManager, LibraryManager, ContentStorer, TemporaryFileManager, ContentUserDataManager</text>
+<text class="m" x="480" y="452" text-anchor="middle">PackageImporter, PackageExporter, ContentTypeCache, ContentHub</text>
+<path class="l" d="M480 464L480 482" marker-end="url(#a)"/>
+<text class="h" x="26" y="482" text-anchor="start">INTERFACES (injected)</text>
+<rect class="i" x="26" y="492" width="125" height="26" rx="13"/>
+<text class="m" x="88.5" y="509" text-anchor="middle">IContentStorage</text>
+<rect class="i" x="26" y="522" width="125" height="26" rx="13"/>
+<text class="m" x="88.5" y="539" text-anchor="middle">ILibraryStorage</text>
+<rect class="i" x="157" y="492" width="179" height="26" rx="13"/>
+<text class="m" x="246.5" y="509" text-anchor="middle">ITemporaryFileStorage</text>
+<rect class="i" x="157" y="522" width="179" height="26" rx="13"/>
+<text class="m" x="246.5" y="539" text-anchor="middle">IContentUserDataStorage</text>
+<text class="s" x="181.0" y="567" text-anchor="middle">Built in: local file system versions</text>
+<path class="d" d="M181.0 626L181.0 582" marker-end="url(#b)"/>
+<rect class="p" x="26" y="628" width="310" height="60" rx="8"/>
+<text class="n q" x="181.0" y="653" text-anchor="middle">h5p-mongos3</text>
+<text class="s" x="181.0" y="673" text-anchor="middle">MongoDB and S3 storage</text>
+<path class="l" d="M181.0 688L181.0 714" marker-end="url(#a)"/>
+<rect class="x" x="26" y="716" width="310" height="32" rx="8"/>
+<text class="s" x="181.0" y="736" text-anchor="middle">MongoDB, S3</text>
+<rect class="i" x="352" y="507" width="130" height="26" rx="13"/>
+<text class="m" x="417.0" y="524" text-anchor="middle">ILockProvider</text>
+<text class="s" x="417.0" y="567" text-anchor="middle">Default: in-process</text>
+<path class="d" d="M417.0 626L417.0 582" marker-end="url(#b)"/>
+<rect class="p" x="352" y="628" width="130" height="60" rx="8"/>
+<text class="n q" x="417.0" y="653" text-anchor="middle">h5p-redis-lock</text>
+<text class="s" x="417.0" y="673" text-anchor="middle">Distributed lock</text>
+<path class="l" d="M417.0 688L417.0 714" marker-end="url(#a)"/>
+<rect class="x" x="352" y="716" width="130" height="32" rx="8"/>
+<text class="s" x="417.0" y="736" text-anchor="middle">Redis</text>
+<rect class="i" x="498" y="507" width="130" height="26" rx="13"/>
+<text class="m" x="563.0" y="524" text-anchor="middle">IFileSanitizer</text>
+<text class="s" x="563.0" y="567" text-anchor="middle">Default: none</text>
+<path class="d" d="M563.0 626L563.0 582" marker-end="url(#b)"/>
+<rect class="p" x="498" y="628" width="130" height="60" rx="8"/>
+<text class="n q" x="563.0" y="653" text-anchor="middle">h5p-svg-sanitizer</text>
+<text class="s" x="563.0" y="673" text-anchor="middle">Strips XSS from SVG</text>
+<path class="l" d="M563.0 688L563.0 714" marker-end="url(#a)"/>
+<rect class="x" x="498" y="716" width="130" height="32" rx="8"/>
+<text class="s" x="563.0" y="736" text-anchor="middle">DOMPurify, jsdom</text>
+<rect class="i" x="644" y="507" width="144" height="26" rx="13"/>
+<text class="m" x="716.0" y="524" text-anchor="middle">IFileMalwareScanner</text>
+<text class="s" x="716.0" y="567" text-anchor="middle">Default: none</text>
+<path class="d" d="M716.0 626L716.0 582" marker-end="url(#b)"/>
+<rect class="p" x="644" y="628" width="144" height="60" rx="8"/>
+<text class="n q" x="716.0" y="653" text-anchor="middle">h5p-clamav-scanner</text>
+<text class="s" x="716.0" y="673" text-anchor="middle">Scans uploads</text>
+<path class="l" d="M716.0 688L716.0 714" marker-end="url(#a)"/>
+<rect class="x" x="644" y="716" width="144" height="32" rx="8"/>
+<text class="s" x="716.0" y="736" text-anchor="middle">ClamAV</text>
+<rect class="i" x="804" y="507" width="130" height="26" rx="13"/>
+<text class="m" x="869.0" y="524" text-anchor="middle">IPermissionSystem</text>
+<text class="s" x="869.0" y="567" text-anchor="middle">Default: allows all</text>
+<path class="d" d="M869.0 626L869.0 582" marker-end="url(#b)"/>
+<rect class="y" x="804" y="628" width="130" height="60" rx="8"/>
+<text class="n q" x="869.0" y="653" text-anchor="middle">Your own class</text>
+<text class="s" x="869.0" y="673" text-anchor="middle">No package for this</text><rect class="p" x="12" y="763" width="18" height="12" rx="3"/><text class="s" x="37" y="773">Published package in this repo</text>
+<rect class="y" x="217" y="763" width="18" height="12" rx="3"/><text class="s" x="242" y="773">Your code: you write it</text>
+<rect class="x" x="382" y="763" width="18" height="12" rx="3"/><text class="s" x="407" y="773">External: you download or run it</text>
+<text class="s" x="597" y="773">Solid: uses or calls</text><text class="s" x="732" y="773">Dashed: implements the interface</text>
+</svg>

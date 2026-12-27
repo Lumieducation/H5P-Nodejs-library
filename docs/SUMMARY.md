@@ -35,6 +35,7 @@
   - [h5p-webcomponents](../packages/h5p-webcomponents/README.md)
 - Development
   - [Getting started](development/getting-started.md)
+  - [Code architecture](development/architecture.md)
   - [Testing & code quality](development/testing-quality.md)
   - [Core updates](development/core-updates.md)
   - [Releasing](development/releasing.md)
