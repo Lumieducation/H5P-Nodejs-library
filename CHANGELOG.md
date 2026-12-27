@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.32](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.31...v11.0.32) (2026-12-27)
+
+### Bug Fixes
+
+- **h5p-redis-lock:** don't run operations without the lock ([8bee5c5](https://github.com/Lumieducation/H5P-Nodejs-library/commit/8bee5c5d0812626fbc86baeca54fb6a3223f0cee))
+
 ## [11.0.31](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.30...v11.0.31) (2026-12-27)
 
 ### Bug Fixes
