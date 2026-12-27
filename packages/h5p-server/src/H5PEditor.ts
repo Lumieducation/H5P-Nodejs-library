@@ -1,5 +1,6 @@
 import Ajv, { ValidateFunction } from 'ajv';
 import ajvKeywords from 'ajv-keywords';
+import { once } from 'events';
 import { createReadStream, readFileSync } from 'fs';
 import { readFile, rm, writeFile } from 'fs/promises';
 import probeImageSize from 'probe-image-size';
@@ -779,6 +780,9 @@ export default class H5PEditor {
             dataStream.end(file.data);
         } else if (file.tempFilePath) {
             dataStream = createReadStream(file.tempFilePath);
+            // Storage attaches its readers after permission and name checks.
+            // Handle open errors here while the stream is still paused.
+            await once(dataStream, 'open');
         } else {
             throw new Error(
                 'Either file.data or file.tempFilePath must be used!'

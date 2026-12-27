@@ -1,5 +1,5 @@
 import { createReadStream, createWriteStream } from 'fs';
-import { readFile, stat } from 'fs/promises';
+import { readFile, stat, unlink, writeFile } from 'fs/promises';
 import path from 'path';
 import promisepipe from 'promisepipe';
 import { BufferWritableMock } from 'stream-mock';
@@ -181,6 +181,45 @@ describe('H5PEditor', () => {
                 } finally {
                     debug.mockRestore();
                 }
+            },
+            { keep: false, unsafeCleanup: true }
+        );
+    });
+
+    it('rejects a lost temporary upload before handing a stream to storage', async () => {
+        await withDir(
+            async ({ path: tempPath }) => {
+                const tempFilePath = path.join(tempPath, 'sample.txt');
+                await writeFile(tempFilePath, 'sample');
+                const { h5pEditor } = createH5PEditor(tempPath, undefined, {
+                    fileSanitizers: [
+                        {
+                            name: 'Simulate cleanup after validation',
+                            sanitize: async (filePath) => {
+                                await unlink(filePath);
+                                return FileSanitizerResult.Ignored;
+                            }
+                        }
+                    ]
+                });
+                const addFile = vi
+                    .spyOn(h5pEditor.temporaryFileManager, 'addFile')
+                    .mockRejectedValue(new Error('Unexpected storage call'));
+
+                await expect(
+                    h5pEditor.saveContentFile(
+                        undefined,
+                        { name: 'file', type: 'file' },
+                        {
+                            name: 'sample.txt',
+                            mimetype: 'text/plain',
+                            tempFilePath,
+                            size: (await stat(tempFilePath)).size
+                        },
+                        new User()
+                    )
+                ).rejects.toMatchObject({ code: 'ENOENT' });
+                expect(addFile).not.toHaveBeenCalled();
             },
             { keep: false, unsafeCleanup: true }
         );
