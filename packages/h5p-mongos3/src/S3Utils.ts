@@ -176,3 +176,42 @@ export async function deleteObjects(
         );
     }
 }
+
+/** A truncated page cannot advance to a fresh continuation token. */
+export class InvalidS3ContinuationError extends Error {}
+
+/** Read relative names for public listings without returning partial pages. */
+export async function listS3Files(
+    s3: S3,
+    bucket: string,
+    prefix: string
+): Promise<string[]> {
+    const files: string[] = [];
+    const seen = new Set<string>();
+    let continuation: string | undefined;
+    do {
+        log.debug('Requesting list from S3 storage.');
+        // eslint-disable-next-line no-await-in-loop
+        const page = await s3.listObjectsV2({
+            Bucket: bucket,
+            Prefix: prefix,
+            ContinuationToken: continuation,
+            MaxKeys: 1000
+        });
+        continuation = page.IsTruncated
+            ? page.NextContinuationToken
+            : undefined;
+        if (page.IsTruncated) {
+            if (!continuation || seen.has(continuation)) {
+                throw new InvalidS3ContinuationError(
+                    'Invalid S3 continuation.'
+                );
+            }
+            seen.add(continuation);
+        }
+        for (const object of page.Contents) {
+            files.push(object.Key.slice(prefix.length));
+        }
+    } while (continuation);
+    return files;
+}
