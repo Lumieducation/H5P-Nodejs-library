@@ -285,6 +285,16 @@ editing uses elsewhere in H5P). Fill the revealed fields (same
 call `EditorPage.finishElementForm()` (clicks "Done") to return to the
 slide canvas with the element placed.
 
+**Watch out - the editor moves the focus on its own.** Once the form has
+slid in and the element's library has loaded, it focuses the form's first
+text field (for True/False: the element's title, for Text: CKEditor).
+`addSlideElement()` and `editSlideElement()` wait for this, so that the
+focus cannot change while a field is being filled.
+
+**Watch out - the element stays selected after "Done".** Its context menu
+can cover the slide toolbar. Escape does not deselect it; a click on an
+empty part of the slide does, which `finishElementForm()` takes care of.
+
 To edit an **already-placed** element: click it (by its visible text) to
 select it, which reveals a floating context menu
 (`.h5p-dragnbar-context-menu`) with icon buttons

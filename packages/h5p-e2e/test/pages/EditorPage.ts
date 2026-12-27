@@ -188,6 +188,14 @@ export default class EditorPage {
     /**
      * Fills a CKEditor-backed rich text field. `fieldSelector` must resolve
      * to the `.ckeditor` contenteditable element itself (not a wrapper).
+     *
+     * That element is only a stand-in: focusing it makes the H5P editor
+     * create a CKEditor instance, which hides the element and puts its own
+     * editable next to it. This happens asynchronously (and on its own in
+     * element sub-forms, see `waitForElementFormFocus()`), so filling the
+     * stand-in directly races against it. The text is therefore typed into
+     * CKEditor's editable once that has taken over.
+     *
      * Do not click the element before filling it - CKEditor shows an
      * "important description" helper overlay on click that can cover the
      * element and make it fail Playwright's actionability check.
@@ -196,7 +204,20 @@ export default class EditorPage {
         fieldSelector: string,
         text: string
     ): Promise<void> {
-        await this.frame.locator(fieldSelector).fill(text);
+        const standIn = this.frame.locator(fieldSelector);
+        const editable = standIn
+            .locator(
+                'xpath=following-sibling::div[contains(@class, "ck-editor")]'
+            )
+            .locator('.ck-editor__editable');
+        await standIn.or(editable).filter({ visible: true }).waitFor();
+        if (await standIn.isVisible()) {
+            await standIn.focus();
+            // CKEditor focuses its editable as the last step of its setup
+            await expect(editable).toBeFocused();
+        }
+        await editable.fill(text);
+        await expect(editable).toHaveText(text);
     }
 
     /**
@@ -363,11 +384,15 @@ export default class EditorPage {
      * sub-form (a "form manager" wizard, breadcrumbed under "Course
      * Presentation") rather than dropping a default onto the canvas -
      * `finishElementForm()` returns to the canvas once it is filled in.
+     *
+     * Returns once the sub-form is ready for input, so the element type must
+     * have a text field in its form.
      */
     public async addSlideElement(buttonTypeClass: string): Promise<void> {
         await this.frame
             .locator(`.h5p-dragnbar-a.h5p-dragnbar-${buttonTypeClass}-button`)
             .click();
+        await this.waitForElementFormFocus();
     }
 
     /**
@@ -375,16 +400,22 @@ export default class EditorPage {
      * to the slide canvas. Also used to close the sub-form opened by
      * `editSlideElement()`.
      *
-     * The element placed/edited stays selected afterwards, with its
-     * floating `.h5p-dragnbar-context-menu` still positioned over it. That
-     * menu (and, further back, this element's own selection outline) can
-     * then intercept clicks meant for the slide toolbar, so this presses
-     * Escape to deselect before returning - do this even if the next step
-     * looks unrelated to the element just placed.
+     * The editor then selects the element placed/edited again (in a timer),
+     * with its floating `.h5p-dragnbar-context-menu` positioned over it. That
+     * menu can intercept clicks meant for the slide toolbar. So this waits
+     * for the menu and deselects the element by clicking the empty bottom
+     * right corner of the slide (the editor does not react to Escape).
      */
     public async finishElementForm(): Promise<void> {
         await this.frame.getByRole('button', { name: 'Done' }).first().click();
-        await this.page.keyboard.press('Escape');
+        await expect(this.frame.locator('.form-manager-form')).toHaveCount(0);
+
+        const contextMenu = this.frame.locator('.h5p-dragnbar-context-menu');
+        await expect(contextMenu).toBeVisible();
+        const slide = this.frame.locator('.h5p-slide').first();
+        const { width, height } = (await slide.boundingBox())!;
+        await slide.click({ position: { x: width - 10, y: height - 10 } });
+        await expect(contextMenu).toBeHidden();
     }
 
     /**
@@ -422,6 +453,7 @@ export default class EditorPage {
         await this.frame
             .getByRole('button', { name: 'Edit', exact: true })
             .click();
+        await this.waitForElementFormFocus();
     }
 
     /**
@@ -478,5 +510,20 @@ export default class EditorPage {
             .locator('.h5p-hub-input-wrapper input[type="file"]')
             .setInputFiles(filePath);
         await this.frame.getByRole('button', { name: 'Use' }).click();
+    }
+
+    /**
+     * Waits until the editor has focused the first text field of an element's
+     * sub-form. It does so once, after the form has slid in and the element's
+     * library has loaded - which of the two is later varies. Filling a field
+     * before that lets the focus change in the middle of the input, so that
+     * the text ends up in another field (e.g. the element's title).
+     */
+    private async waitForElementFormFocus(): Promise<void> {
+        await this.frame
+            .locator(
+                '.form-manager-form :is(.h5peditor-text, .ckeditor, .ck-editor__editable):focus'
+            )
+            .waitFor();
     }
 }
