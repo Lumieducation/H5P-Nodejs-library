@@ -187,23 +187,16 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         await this.deleteByUser(user.id, '-userdata.json');
     }
 
+    /**
+     * Deletes the state file if present.
+     * @param contentId The content whose state data should be removed.
+     * @throws H5pError if the file cannot be removed.
+     */
     public async deleteAllContentUserDataByContentId(
         contentId: ContentId
     ): Promise<void> {
         const file = this.getSafeUserDataFilePath(contentId);
-        await this.withFileLock(file, async () => {
-            try {
-                await rm(file, { recursive: true, force: true });
-            } catch (error) {
-                log.error(
-                    'deleteAllContentUserDataByContentId',
-                    'Could not delete file',
-                    file,
-                    'Error:',
-                    error
-                );
-            }
-        });
+        await this.withFileLock(file, () => rm(file, { force: true }));
     }
 
     public async getContentUserDataByContentIdAndUser(
@@ -328,23 +321,16 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         return result;
     }
 
+    /**
+     * Deletes the completion file if present.
+     * @param contentId The content whose completion data should be removed.
+     * @throws H5pError if the file cannot be removed.
+     */
     public async deleteFinishedDataByContentId(
         contentId: string
     ): Promise<void> {
         const file = this.getSafeFinishedFilePath(contentId);
-        await this.withFileLock(file, async () => {
-            try {
-                await rm(file, { recursive: true, force: true });
-            } catch (error) {
-                log.error(
-                    'deleteFinishedDataByContentId',
-                    'Could not delete file',
-                    file,
-                    'Error:',
-                    error
-                );
-            }
-        });
+        await this.withFileLock(file, () => rm(file, { force: true }));
     }
 
     /**
