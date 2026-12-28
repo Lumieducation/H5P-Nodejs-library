@@ -1,7 +1,7 @@
 import mockdate from 'mockdate';
 import path from 'path';
-import promisepipe from 'promisepipe';
-import { WritableStreamBuffer } from 'stream-buffers';
+import { buffer } from 'stream/consumers';
+import { readFile } from 'fs/promises';
 import { withDir } from 'tmp-promise';
 import { createReadStream } from 'fs';
 
@@ -54,13 +54,12 @@ describe('TemporaryFileManager', () => {
                     config,
                     new LaissezFairePermissionSystem()
                 );
+                const source = path.resolve(
+                    'test/data/content-type-cache/real-content-types.json'
+                );
                 const newFilename = await tmpManager.addFile(
                     'real-content-types.json',
-                    createReadStream(
-                        path.resolve(
-                            'test/data/content-type-cache/real-content-types.json'
-                        )
-                    ),
+                    createReadStream(source),
                     user
                 );
                 expect(newFilename).toBeDefined();
@@ -71,14 +70,9 @@ describe('TemporaryFileManager', () => {
                 );
                 expect(copiedStream).toBeDefined();
 
-                // we do nothing with the write stream, as we just check if the file is fully readable
-                const writeStream = new WritableStreamBuffer({
-                    incrementAmount: 100 * 1024,
-                    initialSize: 500 * 1024
-                });
-                await expect(
-                    promisepipe(copiedStream, writeStream)
-                ).resolves.toBeDefined();
+                expect(await buffer(copiedStream)).toEqual(
+                    await readFile(source)
+                );
             },
             { keep: false, unsafeCleanup: true }
         );
