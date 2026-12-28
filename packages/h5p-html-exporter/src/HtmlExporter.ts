@@ -36,7 +36,9 @@ const log = new Logger('HtmlExporter');
 
 function warnOnResourceError(
     error: unknown,
-    resource: 'content' | 'stylesheet'
+    resource: 'content' | 'stylesheet',
+    library: ILibraryName,
+    position: number
 ): void {
     // A local-looking link or a library stylesheet may point to a missing
     // file. Recognize the SDK, filesystem and S3 missing-file signals only.
@@ -53,8 +55,18 @@ function warnOnResourceError(
         }
     }
 
-    // The original error can include private paths or storage credentials.
-    log.warn(`Could not embed a ${resource} resource in the HTML export.`);
+    // Never log user files, content IDs or the original storage error.
+    // Limit labels to conventional H5P libraries with valid version numbers.
+    const recognized =
+        /^H5P(?:Editor)?\.[A-Za-z]\w{0,127}$/.test(library.machineName) &&
+        [library.majorVersion, library.minorVersion].every(
+            (version) =>
+                Number.isInteger(version) && version >= 0 && version <= 99999
+        );
+    const context = recognized ? ` for ${LibraryName.toUberName(library)}` : '';
+    log.warn(
+        `Could not embed ${resource} resource #${position}${context} in the HTML export.`
+    );
 }
 
 /**
@@ -740,16 +752,16 @@ export default class HtmlExporter {
     ): Promise<void> {
         const content = model.integration.contents[`cid-${model.contentId}`];
         const params = JSON.parse(content.jsonContent);
-        const mainLibraryUbername = content.library;
+        const mainLibrary = LibraryName.fromUberName(content.library, {
+            useWhitespace: true
+        });
 
         const contentFiles = await this.contentFileScanner.scanForFiles(
             params,
-            LibraryName.fromUberName(mainLibraryUbername, {
-                useWhitespace: true
-            })
+            mainLibrary
         );
         await Promise.all(
-            contentFiles.map(async (fileRef) => {
+            contentFiles.map(async (fileRef, index) => {
                 if (this.isLocalPath(fileRef.filePath)) {
                     try {
                         const base64 = await streamToString(
@@ -765,7 +777,12 @@ export default class HtmlExporter {
                             mimetypes.lookup(path.extname(fileRef.filePath));
                         fileRef.context.params.path = `data:${mimetype};base64,${base64}`;
                     } catch (error) {
-                        warnOnResourceError(error, 'content');
+                        warnOnResourceError(
+                            error,
+                            'content',
+                            mainLibrary,
+                            index + 1
+                        );
                     }
                 }
             })
@@ -911,16 +928,17 @@ export default class HtmlExporter {
      * @param usedFiles tracks resources included in the export
      * @param libraryRoot virtual root for imported library stylesheets
      */
-    private urlInternalizer =
-        (
-            filename: string,
-            library: ILibraryName,
-            editor: boolean,
-            core: boolean,
-            usedFiles: LibrariesFilesList,
-            libraryRoot?: string
-        ) =>
-        async (asset, dir) => {
+    private urlInternalizer(
+        filename: string,
+        library: ILibraryName,
+        editor: boolean,
+        core: boolean,
+        usedFiles: LibrariesFilesList,
+        libraryRoot?: string
+    ) {
+        // Keep ordinals local to a stylesheet, even across parallel exports.
+        let position = 0;
+        return async (asset, dir?) => {
             // postcss-url also calls custom handlers for non-relative URLs.
             // These must never be resolved against the library stylesheet.
             if (
@@ -954,6 +972,7 @@ export default class HtmlExporter {
                     );
                     return asset.url;
                 }
+                const resourcePosition = ++position;
                 try {
                     usedFiles.addFile(library, p);
                     return `data:${mimetype};base64,${await streamToString(
@@ -961,7 +980,12 @@ export default class HtmlExporter {
                         'base64'
                     )}`;
                 } catch (error) {
-                    warnOnResourceError(error, 'stylesheet');
+                    warnOnResourceError(
+                        error,
+                        'stylesheet',
+                        library,
+                        resourcePosition
+                    );
                     return asset.relativePath;
                 }
             }
@@ -977,4 +1001,5 @@ export default class HtmlExporter {
             }
             return undefined;
         };
+    }
 }

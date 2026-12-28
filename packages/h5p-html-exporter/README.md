@@ -13,6 +13,15 @@ warning without reading the file. The exported page may need that resource at
 the original URL. A relative `@import` that leaves the library still stops the
 export.
 
+## Resource warnings
+
+If an unexpected read error prevents embedding a resource, the exporter logs
+its one-based position in the content scanner results or among the local
+resources attempted for that stylesheet. Content warnings refer to the main
+library. Stylesheet warnings refer to the library that owns the stylesheet.
+Conventional `H5P` and `H5PEditor` library names include their major and minor
+version. Other names are omitted. Missing resources remain silent.
+
 ## Support
 
 This work obtained financial support for development from the German
