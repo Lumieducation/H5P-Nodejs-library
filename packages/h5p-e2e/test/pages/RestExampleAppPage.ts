@@ -1,4 +1,5 @@
 import { FrameLocator, Locator, Page } from '@playwright/test';
+import fillRichText from './fillRichText';
 
 /**
  * The `packages/h5p-rest-example-client` single-page app.
@@ -74,12 +75,16 @@ export default class RestExampleAppPage {
         await tile.click();
     }
 
+    /**
+     * Replaces the value of a CKEditor-backed rich text field, see
+     * `./fillRichText.ts`.
+     */
     public async fillRichText(
         item: Locator,
         fieldSelector: string,
         text: string
     ): Promise<void> {
-        await this.editorFrame(item).locator(fieldSelector).fill(text);
+        await fillRichText(this.editorFrame(item).locator(fieldSelector), text);
     }
 
     public async openMetadata(item: Locator): Promise<void> {

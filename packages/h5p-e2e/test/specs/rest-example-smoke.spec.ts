@@ -227,6 +227,12 @@ test.describe('REST example smoke test', () => {
 
         await app.play(item);
         await expect(app.content(item)).toBeVisible();
+        // exact: the default text must have been replaced, not prepended to
+        await expect(
+            app
+                .playerFrame(item)
+                .getByText('Fill in the missing word.', { exact: true })
+        ).toBeVisible();
         await expect(
             app.playerFrame(item).getByText('The capital of Norway is')
         ).toBeVisible();
