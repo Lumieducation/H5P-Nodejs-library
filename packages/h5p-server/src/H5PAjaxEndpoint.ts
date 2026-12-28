@@ -746,14 +746,19 @@ export default class H5PAjaxEndpoint {
                         : undefined
                 );
             }
-            default:
+            default: {
+                const useBadRequest =
+                    typeof action === 'string' &&
+                    action.length > 0 &&
+                    this.h5pEditor.config?.unknownPostAjaxActionStatus === 400;
                 throw new H5pError(
                     'malformed-request',
                     {
                         error: 'This action is not implemented in h5p-nodejs-library.'
                     },
-                    500
+                    useBadRequest ? 400 : 500
                 );
+            }
         }
     };
 }
