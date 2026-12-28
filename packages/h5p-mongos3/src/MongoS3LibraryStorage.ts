@@ -5,7 +5,6 @@ import { Upload } from '@aws-sdk/lib-storage';
 import { ObjectCannedACL, S3 } from '@aws-sdk/client-s3';
 import { Readable } from 'stream';
 import * as path from 'path';
-import { ReadableStreamBuffer } from 'stream-buffers';
 import {
     IAdditionalLibraryMetadata,
     IFileStats,
@@ -20,6 +19,7 @@ import {
     Logger
 } from '@lumieducation/h5p-server';
 
+import libraryFileStream from './libraryFileStream';
 import listFilesForDeletion from './listFilesForDeletion';
 import {
     deleteObjects,
@@ -510,10 +510,7 @@ export default class MongoS3LibraryStorage implements ILibraryStorage {
         // As the metadata is not S3, we need to get it from MongoDB.
         if (file === 'library.json') {
             const metadata = JSON.stringify(await this.getMetadata(library));
-            const readable = new ReadableStreamBuffer();
-            readable.put(metadata, 'utf-8');
-            readable.stop();
-            return readable;
+            return libraryFileStream(Buffer.from(metadata));
         }
 
         return (

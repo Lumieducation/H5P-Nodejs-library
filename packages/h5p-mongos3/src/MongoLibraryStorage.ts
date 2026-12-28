@@ -21,7 +21,8 @@ import {
     streamToString,
     Logger
 } from '@lumieducation/h5p-server';
-import { ReadableStreamBuffer } from 'stream-buffers';
+
+import libraryFileStream from './libraryFileStream';
 
 const log = new Logger('MongoLibraryStorage');
 
@@ -535,10 +536,7 @@ export default class MongoLibraryStorage implements ILibraryStorage {
                 const metadata = JSON.stringify(
                     await this.getMetadata(library)
                 );
-                const readable = new ReadableStreamBuffer();
-                readable.put(metadata, 'utf-8');
-                readable.stop();
-                return readable;
+                return libraryFileStream(Buffer.from(metadata));
             }
             throw new H5pError(
                 'library-file-missing',
@@ -549,10 +547,12 @@ export default class MongoLibraryStorage implements ILibraryStorage {
                 404
             );
         } else {
-            const readable = new ReadableStreamBuffer();
-            readable.put(fileData.files[0].data.buffer);
-            readable.stop();
-            return readable;
+            // A BSON Binary backing buffer can have spare capacity. The
+            // driver can also return a Buffer when promoteBuffers is set.
+            const data: Binary | Buffer = fileData.files[0].data;
+            return libraryFileStream(
+                Buffer.from(Buffer.isBuffer(data) ? data : data.value())
+            );
         }
     }
 
