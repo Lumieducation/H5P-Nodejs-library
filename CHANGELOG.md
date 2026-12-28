@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.39](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.38...v11.0.39) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-server:** preserve user state and scores during concurrent file updates ([#4849](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4849)) ([294c3a3](https://github.com/Lumieducation/H5P-Nodejs-library/commit/294c3a3f471d01d38069f7ccd3a59d4ec85f652c))
+- **h5p-server:** reject failed writes to file-based user data ([#4847](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4847)) ([24f9473](https://github.com/Lumieducation/H5P-Nodejs-library/commit/24f9473e94cadd7635b1467bcc4cdc6ee8ed890b))
+
 ## [11.0.38](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.37...v11.0.38) (2026-12-28)
 
 ### Bug Fixes
