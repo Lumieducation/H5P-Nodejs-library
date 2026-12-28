@@ -1,3 +1,5 @@
+import ContentUserDataManager from '../../src/ContentUserDataManager';
+import { LaissezFairePermissionSystem } from '../../src/implementation/LaissezFairePermissionSystem';
 import { IContentUserDataStorage, IFinishedUserData } from '../../src/types';
 
 import User from '../User';
@@ -241,6 +243,27 @@ export default (getStorage: () => IContentUserDataStorage): void => {
                 '3'
             );
             expect(found.length).toEqual(1);
+        });
+
+        it("deletes only the requested learner's states", async () => {
+            const storage = getStorage();
+            const manager = new ContentUserDataManager(
+                storage,
+                new LaissezFairePermissionSystem()
+            );
+            const learner = { ...user, id: 'learner' };
+            await storage.createOrUpdateContentUserData(dataTemplate);
+            await storage.createOrUpdateContentUserData({
+                ...dataTemplate,
+                userId: learner.id
+            });
+
+            await manager.deleteAllContentUserDataByUser(learner.id, user);
+
+            expect(await storage.getContentUserDataByUser(learner)).toEqual([]);
+            expect(await storage.getContentUserDataByUser(user)).toEqual([
+                dataTemplate
+            ]);
         });
 
         it('deletes user data by user', async () => {
