@@ -64,14 +64,12 @@ export default class UrlGenerator implements IUrlGenerator {
     ) {}
 
     public ajaxEndpoint = (user: IUser): string => {
-        if (
-            this.csrfProtection?.queryParamGenerator &&
+        const qs = this.getCsrfQueryParam(
+            user,
             this.csrfProtection?.protectAjax
-        ) {
-            const qs = this.csrfProtection.queryParamGenerator(user);
-            if (qs && qs.name && qs.value) {
-                return `${this.config.baseUrl}${this.config.ajaxUrl}?${qs.name}=${qs.value}&action=`;
-            }
+        );
+        if (qs) {
+            return `${this.config.baseUrl}${this.config.ajaxUrl}?${qs.name}=${qs.value}&action=`;
         }
         return `${this.config.baseUrl}${this.config.ajaxUrl}?action=`;
     };
@@ -102,20 +100,12 @@ export default class UrlGenerator implements IUrlGenerator {
             queries.ignorePost = 'yes';
         }
 
-        if (
-            this.csrfProtection?.queryParamGenerator &&
+        const qs = this.getCsrfQueryParam(
+            user,
             this.csrfProtection?.protectContentUserData
-        ) {
-            const qs = this.csrfProtection.queryParamGenerator(user);
-            if (qs.name) {
-                queries[qs.name] = qs.value;
-            }
-            const queryString = new URLSearchParams(queries).toString();
-            return `${this.config.baseUrl}${
-                this.config.contentUserDataUrl
-            }/:contentId/:dataType/:subContentId${
-                queryString ? `?${queryString}` : ''
-            }`;
+        );
+        if (qs) {
+            queries[qs.name] = qs.value;
         }
 
         const queryString = new URLSearchParams(queries).toString();
@@ -173,11 +163,11 @@ export default class UrlGenerator implements IUrlGenerator {
 
     public play = (): string => `${this.baseUrl()}${this.config.playUrl}`;
     public setFinished = (user: IUser): string => {
-        if (
-            this.csrfProtection?.queryParamGenerator &&
+        const qs = this.getCsrfQueryParam(
+            user,
             this.csrfProtection?.protectSetFinished
-        ) {
-            const qs = this.csrfProtection.queryParamGenerator(user);
+        );
+        if (qs) {
             return `${this.config.baseUrl}${this.config.setFinishedUrl}?${qs.name}=${qs.value}`;
         }
         return `${this.config.baseUrl}${this.config.setFinishedUrl}`;
@@ -188,5 +178,23 @@ export default class UrlGenerator implements IUrlGenerator {
 
     public uniqueContentUrl(contentId: ContentId): string {
         return contentId;
+    }
+
+    /**
+     * Gets the CSRF query parameter for a user.
+     * @param user the user for whom the URL is generated
+     * @param isProtected whether the route must be protected
+     * @returns undefined if the route isn't protected or if the generator
+     * returns no name or no value
+     */
+    private getCsrfQueryParam(
+        user: IUser,
+        isProtected: boolean | undefined
+    ): { name: string; value: string } | undefined {
+        if (!isProtected || !this.csrfProtection?.queryParamGenerator) {
+            return undefined;
+        }
+        const qs = this.csrfProtection.queryParamGenerator(user);
+        return qs?.name && qs.value ? qs : undefined;
     }
 }
