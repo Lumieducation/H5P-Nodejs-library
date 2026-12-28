@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.41](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.40...v11.0.41) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-mongos3:** name the library in missing file translations ([#4851](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4851)) ([03efd4d](https://github.com/Lumieducation/H5P-Nodejs-library/commit/03efd4d129740255d8f789a081d954afe3b81103))
+
 ## [11.0.40](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.39...v11.0.40) (2026-12-28)
 
 **Note:** Version bump only for package @lumieducation/h5p-mongos3

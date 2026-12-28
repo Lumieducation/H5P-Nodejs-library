@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.41](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.40...v11.0.41) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-html-exporter:** isolate concurrent export modes and prefixes ([#4852](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4852)) ([61ccbf8](https://github.com/Lumieducation/H5P-Nodejs-library/commit/61ccbf87394e9ba6350a8f618017a612a8ee3bd8))
+- **h5p-html-exporter:** resolve nested CSS paths from the importing stylesheet ([#4853](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4853)) ([aec63a9](https://github.com/Lumieducation/H5P-Nodejs-library/commit/aec63a987b715b69e5c59909e1e1a4ad5183a45b))
+
 ## [11.0.40](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.39...v11.0.40) (2026-12-28)
 
 **Note:** Version bump only for package @lumieducation/h5p-html-exporter
