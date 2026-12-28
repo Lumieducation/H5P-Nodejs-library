@@ -66,8 +66,10 @@ library's machine name with an underscore. For example, the Hub title for
 `Example.Quiz.Choice` uses `hub:Example_Quiz_Choice.title`. Hub keyword keys
 replace spaces with underscores, as in
 `hub:Example_Quiz_Choice.keywords.drag_and_drop`. If a keyword translation is
-missing, the server also checks the space-separated key before showing the
-original keyword.
+missing, the server also checks the space-separated key. For compatibility
+with older custom dictionaries, the server falls back to keys where only
+the first dot in a machine name or the first underscore in a keyword was
+replaced.
 
 ### Initializing the JavaScript H5P client (in the browser)
 

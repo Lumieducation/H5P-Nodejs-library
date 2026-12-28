@@ -12,32 +12,35 @@ import User from './User';
 const machineName = 'Example.Quiz.Choice';
 
 describe('library translation keys', () => {
-    it.each(['hub', 'library-metadata'])(
-        'looks up the entire machine name in %s',
-        async (namespace) => {
+    it.each([
+        ['hub:Example_Quiz_Choice.title', 1],
+        ['library-metadata:Example_Quiz_Choice.title', 2],
+        ['library-metadata:Example_Quiz.Choice.title', 4]
+    ] as const)(
+        'stops looking up a title after finding %s',
+        async (key, calls) => {
             const storage = new FileLibraryStorage('unused');
             vi.spyOn(storage, 'getLibrary').mockResolvedValue(
                 new InstalledLibrary(machineName, 1, 0, 0, false, {
                     title: 'Choice'
                 })
             );
-            const translator = new SimpleTranslator({
-                hub: {},
-                [namespace]: { Example_Quiz_Choice: { title: 'Auswahl' } }
-            });
+            const translate = vi.fn((candidate: string) =>
+                candidate === key ? 'Auswahl' : candidate
+            );
             const manager = new LibraryManager(
                 storage,
                 undefined,
                 undefined,
                 undefined,
-                translator.t
+                translate
             );
-
             const library = await manager.getLibrary(
                 { machineName, majorVersion: 1, minorVersion: 0 },
                 'de'
             );
             expect(library.title).toBe('Auswahl');
+            expect(translate).toHaveBeenCalledTimes(calls);
         }
     );
 
@@ -56,6 +59,13 @@ describe('library translation keys', () => {
                 machineName: 'Example.Other',
                 title: 'Other',
                 keywords: ['word one two', 'three_four_five', 'untranslated']
+            },
+            {
+                machineName: 'Example.Quiz.Legacy',
+                title: 'Legacy',
+                summary: 'A quiz',
+                description: 'Details',
+                keywords: ['one_two_three']
             }
         ]);
         const translator = new SimpleTranslator({
@@ -75,6 +85,12 @@ describe('library translation keys', () => {
                         'word one two': 'Drei Wörter',
                         'three four five': 'Drei vier fünf'
                     }
+                },
+                'Example_Quiz.Legacy': {
+                    title: 'Ältere Version',
+                    summary: 'Ein Quiz',
+                    description: 'Einzelheiten',
+                    keywords: { 'one two_three': 'Eins zwei drei' }
                 }
             }
         });
@@ -100,6 +116,12 @@ describe('library translation keys', () => {
             {
                 title: 'Andere',
                 keywords: ['Drei Wörter', 'Drei vier fünf', 'untranslated']
+            },
+            {
+                title: 'Ältere Version',
+                summary: 'Ein Quiz',
+                description: 'Einzelheiten',
+                keywords: ['Eins zwei drei']
             }
         ]);
         const original = await repository.get(new User(), 'en');

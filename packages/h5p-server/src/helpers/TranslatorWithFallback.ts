@@ -51,4 +51,47 @@ export default class TranslatorWithFallback {
         log.debug(`Falling back to default string: ${sourceString}`);
         return sourceString;
     }
+
+    /**
+     * Looks up a library field using the Hub generator's key convention,
+     * then checks custom dictionaries that used the old, partial replacements.
+     * @param machineName the unmodified library machine name
+     * @param field the field to translate
+     * @param source the original text or a single keyword
+     * @param language the desired language
+     * @returns the translation or the original text
+     */
+    public tryLocalizeLibraryField(
+        machineName: string,
+        field: 'title' | 'summary' | 'description' | 'keywords',
+        source: string,
+        language: string
+    ): string {
+        const prefix = `${machineName.replaceAll('.', '_')}.${field}`;
+        const keyword = field === 'keywords';
+        const key = keyword
+            ? `${prefix}.${source.replaceAll(' ', '_')}`
+            : prefix;
+        const translated = this.tryLocalize(key, key, language);
+        if (translated !== key) {
+            return translated;
+        }
+
+        const legacyPrefix = `${machineName.replace('.', '_')}.${field}`;
+        const legacyKey = keyword
+            ? `${legacyPrefix}.${source.replace('_', ' ')}`
+            : legacyPrefix;
+        if (keyword) {
+            const spaced = `${prefix}.${source.replaceAll('_', ' ')}`;
+            if (spaced !== key && spaced !== legacyKey) {
+                const result = this.tryLocalize(spaced, spaced, language);
+                if (result !== spaced) {
+                    return result;
+                }
+            }
+        }
+        return legacyKey === key
+            ? source
+            : this.tryLocalize(legacyKey, source, language);
+    }
 }
