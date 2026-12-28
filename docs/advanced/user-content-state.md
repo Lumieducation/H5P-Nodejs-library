@@ -83,6 +83,17 @@ share this queue. A missing file starts empty. If an existing file cannot be
 read as a JSON array, the save rejects with an `H5pError` and leaves the
 file untouched.
 
+Writes use a temporary file in the same directory and rename it into place
+after closing it. Readers see the previous or the complete new state. The
+storage directory must allow file creation and replacement. Existing files
+keep their POSIX owner, group and access bits. Use a private directory with
+ordinary files, as replacement creates a new inode and does not copy custom
+ACLs or update hard links.
+
+If a write fails, the previous file stays intact. A process crash can leave a
+`.h5p-*.tmp` file containing user data. The storage ignores these files.
+Remove abandoned files only when no writers are running.
+
 `deleteAllContentUserDataByContentId` succeeds if the file is already absent.
 If removal fails, the storage method rejects with an `H5pError`.
 `ContentManager.deleteContent` logs cleanup failures after deleting the content

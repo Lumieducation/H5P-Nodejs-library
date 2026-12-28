@@ -1,8 +1,19 @@
 import AsyncLock from 'async-lock';
+import { randomUUID } from 'crypto';
 import path from 'path';
 import { getAllFiles } from '../../helpers/getAllFiles';
-import { readFile, rm, writeFile } from 'fs/promises';
-import { existsSync, mkdirSync } from 'fs';
+import {
+    access,
+    lstat,
+    open,
+    readFile,
+    realpath,
+    rename,
+    rm,
+    stat,
+    writeFile
+} from 'fs/promises';
+import { constants, existsSync, mkdirSync } from 'fs';
 
 import {
     ContentId,
@@ -17,12 +28,54 @@ import { checkFilename, sanitizeFilename } from './filenameUtils';
 
 const log = new Logger('FileContentUserDataStorage');
 
+async function replaceUserDataFile(filename: string, json: string) {
+    const entry = await lstat(filename).catch((error) => {
+        if (error.code === 'ENOENT') return undefined;
+        throw error;
+    });
+    // Follow existing symlinks as writeFile did. Renaming over the link
+    // itself would leave its target behind with stale user data.
+    const target = entry?.isSymbolicLink()
+        ? await realpath(filename)
+        : filename;
+    const previous = target === filename ? entry : await stat(target);
+    if (previous) {
+        // A writable parent alone would otherwise allow replacing a read-only file.
+        await access(target, constants.W_OK);
+    }
+
+    // Keep the staging file on the same filesystem and outside both scans.
+    const temporary = path.join(
+        path.dirname(target),
+        `.h5p-${randomUUID()}.tmp`
+    );
+    const handle = await open(temporary, 'wx', previous ? 0o600 : undefined);
+    try {
+        try {
+            await writeFile(handle, json);
+            if (previous) {
+                const { uid, gid } = await handle.stat();
+                if (uid !== previous.uid || gid !== previous.gid) {
+                    await handle.chown(previous.uid, previous.gid);
+                }
+                await handle.chmod(previous.mode & 0o777);
+            }
+        } finally {
+            await handle.close();
+        }
+        await rename(temporary, target);
+    } catch (error) {
+        await rm(temporary, { force: true });
+        throw error;
+    }
+}
+
 async function writeUserDataFile(
     filename: string,
     data: (IContentUserData | IFinishedUserData)[]
 ): Promise<void> {
     try {
-        await writeFile(filename, JSON.stringify(data));
+        await replaceUserDataFile(filename, JSON.stringify(data));
     } catch (error) {
         // Express may send the message of an ordinary Error to the client.
         log.error('Failed to write user data', error?.code);
