@@ -61,6 +61,14 @@ use whatever translation library you want as long as you make sure to pass a
 valid `translationCallback` to {@link @lumieducation/h5p-server!H5PEditor | H5PEditor } (case
 3, 5 and 6) and add the required `t(...)` function to `req` (case 4).
 
+In the `hub` and `library-metadata` namespaces, replace every dot in a
+library's machine name with an underscore. For example, the Hub title for
+`Example.Quiz.Choice` uses `hub:Example_Quiz_Choice.title`. Hub keyword keys
+replace spaces with underscores, as in
+`hub:Example_Quiz_Choice.keywords.drag_and_drop`. If a keyword translation is
+missing, the server also checks the space-separated key before showing the
+original keyword.
+
 ### Initializing the JavaScript H5P client (in the browser)
 
 The H5P client must set the `H5PEditor.contentLanguage` property like this to

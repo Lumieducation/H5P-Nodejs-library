@@ -264,7 +264,7 @@ export default class LibraryManager {
             ) {
                 log.debug(`Trying to localize title`);
                 metadata.title = this.translator.tryLocalize(
-                    `${metadata.machineName.replace('.', '_')}.title`,
+                    `${metadata.machineName.replaceAll('.', '_')}.title`,
                     metadata.title,
                     language
                 );
