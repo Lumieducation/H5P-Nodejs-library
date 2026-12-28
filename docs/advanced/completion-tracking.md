@@ -48,7 +48,9 @@ or use the xAPI capabilities of the {@link
   "@lumieducation/h5p-mongos3"} package. There's also a {@link
   @lumieducation/h5p-server!fsImplementations.FileContentUserDataStorage}
   in the {@link "@lumieducation/h5p-server"} package that you can use for
-  development or testing purposes.
+  development or testing purposes. If a completion file cannot be written,
+  the operation rejects with an `H5pError`. Deletion by user still attempts the
+  remaining files before reporting a write failure.
 - Pass the implementation of {@link
   @lumieducation/h5p-server!IContentUserDataStorage | IContentUserDataStorage}
   into the {@link @lumieducation/h5p-server!H5PEditor.constructor | H5PEditor

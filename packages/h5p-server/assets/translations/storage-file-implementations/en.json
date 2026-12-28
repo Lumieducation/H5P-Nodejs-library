@@ -19,5 +19,6 @@
     "install-library-already-installed": "Library {{libraryName}} has already been installed.",
     "remove-library-library-missing": "Library {{libraryName}} is not installed on the system.",
     "temporary-file-not-found": "The file {{filename}} is not accessible for user {{userId}} or does not exist.",
-    "update-library-library-missing": "Library {{libraryName}} can't be updated as it hasn't been installed yet."
+    "update-library-library-missing": "Library {{libraryName}} can't be updated as it hasn't been installed yet.",
+    "user-data-write-failed": "The server could not save the changes to the user data."
 }

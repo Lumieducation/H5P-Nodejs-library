@@ -17,6 +17,21 @@ import { checkFilename, sanitizeFilename } from './filenameUtils';
 
 const log = new Logger('FileContentUserDataStorage');
 
+async function writeUserDataFile(
+    filename: string,
+    data: (IContentUserData | IFinishedUserData)[]
+): Promise<void> {
+    try {
+        await writeFile(filename, JSON.stringify(data));
+    } catch (error) {
+        // Express may send the message of an ordinary Error to the client.
+        log.error('Failed to write user data', error?.code);
+        throw new H5pError(
+            'storage-file-implementations:user-data-write-failed'
+        );
+    }
+}
+
 /**
  * Saves user data in JSON files on the disk. It creates one file per content
  * object. There's a separate file for user states and one for the finished data.
@@ -138,17 +153,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             );
 
             newUserData.push(userData);
-            try {
-                await writeFile(filename, JSON.stringify(newUserData));
-            } catch (error) {
-                log.error(
-                    'createOrUpdateContentUserData',
-                    'Error while writing user data to file for contentId',
-                    userData.contentId,
-                    'Error:',
-                    error
-                );
-            }
+            await writeUserDataFile(filename, newUserData);
         });
     }
 
@@ -166,18 +171,11 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             const newUserData = oldData.filter(
                 (data) => data.contentId !== contentId || !data.invalidate
             );
-
-            try {
-                await writeFile(filename, JSON.stringify(newUserData));
-            } catch (error) {
-                log.error(
-                    'deleteInvalidatedContentUserData',
-                    'Error while writing user data to file for contentId',
-                    contentId,
-                    'Error:',
-                    error
-                );
+            if (newUserData.length === oldData.length) {
+                return;
             }
+
+            await writeUserDataFile(filename, newUserData);
         });
     }
 
@@ -259,17 +257,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
 
             newData.push(finishedData);
 
-            try {
-                await writeFile(filename, JSON.stringify(newData));
-            } catch (error) {
-                log.error(
-                    'createOrUpdateFinishedData',
-                    'Error while writing finished data to file for contentId',
-                    finishedData.contentId,
-                    'Error:',
-                    error
-                );
-            }
+            await writeUserDataFile(filename, newData);
         });
     }
 
@@ -419,11 +407,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                         (data) => data.userId !== userId
                     );
                     if (remaining.length !== records.length) {
-                        try {
-                            await writeFile(file, JSON.stringify(remaining));
-                        } catch (error) {
-                            log.error('Failed to write user data', error?.code);
-                        }
+                        await writeUserDataFile(file, remaining);
                     }
                 });
             } catch (error) {
