@@ -493,15 +493,14 @@ export default class HtmlExporter {
                     editor,
                     library
                 );
-                // postcss-import requires absolute paths, even with a custom
-                // loader. Give URL-backed library styles a virtual path and
-                // restore the exact URL prefix only when reading from storage.
+                // Give every library a virtual root so PostCSS resolves nested
+                // imports and assets relative to the file that references them.
+                // Restore the configured prefix only when reading from storage.
                 const libraryUrl =
                     this.config.baseUrl + this.config.librariesUrl;
-                const libraryRoot =
-                    library && /^https?:\/\//i.test(libraryUrl)
-                        ? `/${LibraryName.toUberName(library)}/`
-                        : undefined;
+                const libraryRoot = library
+                    ? `/${LibraryName.toUberName(library)}/`
+                    : undefined;
                 const from = libraryRoot ? libraryRoot + filename : filename;
                 let processedCss: string;
                 const pCss = postCss(
@@ -912,7 +911,7 @@ export default class HtmlExporter {
      * @param editor true if the css file is a editor file
      * @param core true if the css file is a core file
      * @param usedFiles tracks resources included in the export
-     * @param libraryRoot virtual root for imports from URL-backed libraries
+     * @param libraryRoot virtual root for imported library stylesheets
      */
     private urlInternalizer =
         (
@@ -924,8 +923,12 @@ export default class HtmlExporter {
             libraryRoot?: string
         ) =>
         async (asset, dir) => {
-            // If a url already is internalized we simply return it
-            if (asset.url.startsWith('data:') && asset.url.includes('base64')) {
+            // postcss-url also calls custom handlers for non-relative URLs.
+            // These must never be resolved against the library stylesheet.
+            if (
+                (library && /^(?:[a-z][a-z0-9+.-]*:|\/|#)/i.test(asset.url)) ||
+                (asset.url.startsWith('data:') && asset.url.includes('base64'))
+            ) {
                 return asset.url;
             }
             const mimetype = mimetypes.lookup(path.extname(asset.relativePath));
