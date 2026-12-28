@@ -2,7 +2,10 @@ import escapeHtml from '../helpers/escapeHtml';
 import serializeForInlineScript from '../helpers/serializeForInlineScript';
 import { IPlayerModel } from '../types';
 
-export default (model: IPlayerModel): string => `<!doctype html>
+export default (
+    model: IPlayerModel,
+    showDownloadLink = true
+): string => `<!doctype html>
 <html class="h5p-iframe">
 <head>
     <meta charset="utf-8">
@@ -20,6 +23,6 @@ export default (model: IPlayerModel): string => `<!doctype html>
 </head>
 <body>
     <div class="h5p-content" data-content-id="${escapeHtml(model.contentId)}"></div>
-    <a href="${escapeHtml(model.downloadPath)}">Download</a>
+    ${showDownloadLink ? `<a href="${escapeHtml(model.downloadPath)}">Download</a>` : ''}
 </body>
 </html>`;

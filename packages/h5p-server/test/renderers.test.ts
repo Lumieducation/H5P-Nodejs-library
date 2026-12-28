@@ -45,6 +45,31 @@ describe('escapeHtml', () => {
 });
 
 describe('default renderers', () => {
+    it.each([
+        { showDownloadButton: false, link: false, button: false },
+        { showDownloadButton: true, link: true, button: true },
+        { showDownloadButton: undefined, link: true, button: false }
+    ])(
+        'player: renders the download link for showDownloadButton=$showDownloadButton',
+        async ({ showDownloadButton, link, button }) => {
+            const player = new H5PPlayer(
+                undefined,
+                undefined,
+                new H5PConfig(undefined)
+            );
+            const html = await player.render('foo', new User(), 'en', {
+                parametersOverride: {},
+                metadataOverride: {} as any,
+                showDownloadButton
+            });
+            expect(html.includes('>Download</a>')).toBe(link);
+            expect(
+                evaluateIntegration(html).contents['cid-foo'].displayOptions
+                    .export
+            ).toBe(button);
+        }
+    );
+
     it('player: does not let the content id break out of attributes', async () => {
         const html = await new H5PPlayer(
             undefined,
