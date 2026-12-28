@@ -412,9 +412,13 @@ export class H5PPlayerComponent extends HTMLElement {
     };
 
     private onxAPI = (event: IxAPIEvent): void => {
+        const contentId =
+            event.data?.statement?.object?.definition?.extensions?.[
+                'http://h5p.org/x-api/h5p-local-content-id'
+            ];
         if (
-            `${event.data?.statement?.object?.definition?.extensions['http://h5p.org/x-api/h5p-local-content-id']}` ===
-            `${this.playerModel.contentId}`
+            contentId != null &&
+            String(contentId) === String(this.playerModel.contentId)
         ) {
             const context: IContext = {
                 contentId: this.playerModel.contentId
