@@ -493,17 +493,39 @@ export default class HtmlExporter {
                     editor,
                     library
                 );
+                // postcss-import requires absolute paths, even with a custom
+                // loader. Give URL-backed library styles a virtual path and
+                // restore the exact URL prefix only when reading from storage.
+                const libraryUrl =
+                    this.config.baseUrl + this.config.librariesUrl;
+                const libraryRoot =
+                    library && /^https?:\/\//i.test(libraryUrl)
+                        ? `/${LibraryName.toUberName(library)}/`
+                        : undefined;
+                const from = libraryRoot ? libraryRoot + filename : filename;
                 let processedCss: string;
                 const pCss = postCss(
                     // add support for @import statements in CSS
                     postCssImport({
-                        resolve: (importedFile) => {
-                            // Here, we need to return the path of the file that
-                            // is passed to `load`. As we use our own
-                            // `getFileAsText` in `load`, we need to add the
-                            // directory of the file that is importing. That way
-                            // we preserve the origin of the file (core, editor,
-                            // library).
+                        resolve: (importedFile, basedir) => {
+                            if (libraryRoot) {
+                                const resolved = path.posix.resolve(
+                                    basedir,
+                                    importedFile
+                                );
+                                if (
+                                    !resolved.startsWith(libraryRoot) ||
+                                    /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(
+                                        importedFile
+                                    ) ||
+                                    importedFile.includes('\\')
+                                ) {
+                                    throw new Error(
+                                        'Invalid library stylesheet import'
+                                    );
+                                }
+                                return resolved;
+                            }
                             return path.posix.join(
                                 path.dirname(style),
                                 importedFile
@@ -511,7 +533,10 @@ export default class HtmlExporter {
                         },
                         load: async (importedFile) => {
                             const { text: txt } = await this.getFileAsText(
-                                importedFile,
+                                libraryRoot &&
+                                    importedFile.startsWith(libraryRoot)
+                                    ? libraryUrl + importedFile
+                                    : importedFile,
                                 usedFiles
                             );
                             return txt;
@@ -586,7 +611,7 @@ export default class HtmlExporter {
                     try {
                         processedCss = (
                             await pCss.process(licenseText + text, {
-                                from: filename
+                                from
                             })
                         )?.css;
                     } catch (error) {
@@ -596,7 +621,7 @@ export default class HtmlExporter {
                             processedCss = (
                                 await pCss.process(licenseText + text, {
                                     parser: postCssSafeParser,
-                                    from: filename
+                                    from
                                 })
                             )?.css;
                         } else {
