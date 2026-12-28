@@ -1655,6 +1655,17 @@ export interface IH5PConfig {
      */
     contentHubContentEndpoint: string;
     /**
+     * Maximum downloaded .h5p package bytes after HTTP decoding and before
+     * unpacking. Runtime setting. Zero or omitted disables this limit.
+     */
+    contentHubDownloadMaxBytes?: number;
+    /**
+     * Total Content Hub package download deadline in milliseconds, including
+     * connection and body transfer. Runtime setting. Zero or omitted disables
+     * the deadline.
+     */
+    contentHubDownloadTimeoutMs?: number;
+    /**
      * The URL of the Content Hub at which you can retrieve metadata
      */
     contentHubMetadataEndpoint: string;

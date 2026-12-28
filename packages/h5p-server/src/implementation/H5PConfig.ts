@@ -28,6 +28,8 @@ export default class H5PConfig implements IH5PConfig {
     public contentFilesUrlPlayerOverride: string;
     public contentTypeCacheRefreshInterval: number = 1 * 1000 * 60 * 60 * 24;
     public contentHubEnabled: boolean = false;
+    public contentHubDownloadMaxBytes?: number = 0;
+    public contentHubDownloadTimeoutMs?: number = 0;
     public contentHubMetadataRefreshInterval: number = 1 * 1000 * 60 * 60 * 24;
     public contentUserDataUrl: string = '/contentUserData';
     public contentWhitelist: string =
