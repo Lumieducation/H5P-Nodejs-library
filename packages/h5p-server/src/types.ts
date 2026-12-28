@@ -1158,9 +1158,11 @@ export interface IPermissionSystem<TUser extends IUser = IUser> {
      * Checks if a user has a certain permission on a user data object.
      * @param actingUser the user who is currently active
      * @param permission the permission to check
-     * @param contentId the content id to which the user data belongs
-     * @param affectedUserId (optional) if the acting user tries to access user
-     * data that is not their own, the affected user will be specified here
+     * @param contentId the content id, or `undefined` when deleting one
+     * user's states across all content
+     * @param affectedUserId the id of the user whose data the check covers.
+     * This is `actingUser.id` for the acting user's own data and `undefined`
+     * when deleting all users' states or results for one content object.
      * @returns true if the user is allowed to do it
      */
     checkForUserData(
@@ -2126,10 +2128,18 @@ export interface IUrlGenerator {
      */
     contentFilesUrl(contentId: ContentId): string | undefined;
     /**
-     * Generates a URL to which the user data can be sent.
-     * @param user the user who is currently accessing the h5p object
-     * @param contextId allows implementation to have multiple user data objects
-     * for one h5p content object
+     * Generates the URL for loading and saving user states.
+     * @param user the user currently accessing the content
+     * @param contextId optional `contextId` query parameter to distinguish
+     * multiple states for the same user and content
+     * @param asUserId the user whose state to access. When supplied, include
+     * this id as the `asUserId` query parameter. Defaults to the acting user.
+     * @param options optional settings for accessing the state
+     * @param options.readonly if true, include `ignorePost=yes` so h5p-express
+     * acknowledges POST requests without saving. The permission system must
+     * still enforce write access because clients can omit this parameter.
+     * @returns a URL template with `:contentId`, `:dataType` and
+     * `:subContentId` placeholders
      */
     contentUserData(
         user: IUser,
