@@ -89,6 +89,9 @@ export type IExporterTemplate = (
  * Creates standalone HTML packages that can be used to display H5P in a browser
  * without having to use the full H5P server backend.
  *
+ * Concurrent exports on one instance each use their own resource mode and
+ * content file prefix.
+ *
  * The bundle includes all JavaScript files, stylesheets, fonts of the H5P core
  * and all libraries used in the content. It also includes base64 encoded
  * resources used in the content itself. This can make the files seriously big,
@@ -139,6 +142,9 @@ export default class HtmlExporter {
             undefined,
             translationFunction
         );
+        // Return each call's model unchanged. Setting the renderer per export
+        // would let overlapping calls overwrite each other's mode or prefix.
+        this.player.setRenderer((model) => model);
         this.coreSuffix = `${this.config.baseUrl + this.config.coreUrl}/`;
         this.editorSuffix = `${
             this.config.baseUrl + this.config.editorLibraryUrl
@@ -200,26 +206,28 @@ export default class HtmlExporter {
             showLicenseButton?: boolean;
         }
     ): Promise<{ contentFiles: string[]; html: string }> {
-        this.player.setRenderer(
-            this.renderer(
-                {
-                    contentResources: 'files',
-                    core: 'inline',
-                    libraries: 'inline'
-                },
-                {
-                    contentResourcesPrefix
-                }
-            )
+        const model: IPlayerModel = await this.player.render(
+            contentId,
+            user,
+            options?.language ?? 'en',
+            {
+                showEmbedButton: options?.showEmbedButton,
+                showFrame:
+                    options?.showEmbedButton || options?.showLicenseButton
+                        ? true
+                        : options?.showFrame,
+                showLicenseButton: options?.showLicenseButton
+            }
         );
-        return this.player.render(contentId, user, options?.language ?? 'en', {
-            showEmbedButton: options?.showEmbedButton,
-            showFrame:
-                options?.showEmbedButton || options?.showLicenseButton
-                    ? true
-                    : options?.showFrame,
-            showLicenseButton: options?.showLicenseButton
-        });
+        const { html, contentFiles } = await this.renderer(
+            {
+                contentResources: 'files',
+                core: 'inline',
+                libraries: 'inline'
+            },
+            { contentResourcesPrefix }
+        )(model);
+        return { html, contentFiles };
     }
 
     /**
@@ -244,28 +252,25 @@ export default class HtmlExporter {
             showLicenseButton?: boolean;
         }
     ): Promise<string> {
-        this.player.setRenderer(
-            this.renderer({
-                contentResources: 'inline',
-                core: 'inline',
-                libraries: 'inline'
-            })
+        const model: IPlayerModel = await this.player.render(
+            contentId,
+            user,
+            options?.language ?? 'en',
+            {
+                showEmbedButton: options?.showEmbedButton,
+                showFrame:
+                    options?.showEmbedButton || options?.showLicenseButton
+                        ? true
+                        : options?.showFrame,
+                showLicenseButton: options?.showLicenseButton
+            }
         );
-        return (
-            await this.player.render(
-                contentId,
-                user,
-                options?.language ?? 'en',
-                {
-                    showEmbedButton: options?.showEmbedButton,
-                    showFrame:
-                        options?.showEmbedButton || options?.showLicenseButton
-                            ? true
-                            : options?.showFrame,
-                    showLicenseButton: options?.showLicenseButton
-                }
-            )
-        ).html;
+        const { html } = await this.renderer({
+            contentResources: 'inline',
+            core: 'inline',
+            libraries: 'inline'
+        })(model);
+        return html;
     }
 
     /**
