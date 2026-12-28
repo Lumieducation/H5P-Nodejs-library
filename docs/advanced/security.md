@@ -45,6 +45,12 @@ libraries and that they might inadvertently "infect" an installation by
 uploading content packages. As an application developer and site administrator
 you must make sure that this doesn't happen!)
 
+A package can name a library directory after its machine name alone
+(`H5P.Example`) or include its major and minor version (`H5P.Example-1.0`).
+Use one form per library version. In a directory without a version, use the
+exact relative paths from `preloadedJs` and `preloadedCss` in `library.json`,
+including letter case. The installer still uses the version from `library.json`.
+
 By default, a package in which a library declares a dependency on another
 library that is neither shipped inside the package nor already installed is
 refused at import time, rather than being installed and failing later in the
