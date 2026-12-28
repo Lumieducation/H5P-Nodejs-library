@@ -70,14 +70,13 @@ describe('library stylesheet imports', () => {
         expect(css).not.toContain(Buffer.from('unrelated').toString('base64'));
     });
 
-    it('rejects an imported asset outside the library', async () => {
-        await expect(
-            bundle('https://example.org/h5p', {
-                'css/main.css': '@import "theme/colors.css";',
-                'css/theme/colors.css':
-                    '.themed { background: url(../../../icons/icon.png); }'
-            })
-        ).rejects.toThrow('Invalid library stylesheet asset');
+    it('keeps an outside asset URL when exporting with a full base URL', async () => {
+        const css = await bundle('https://example.org/h5p', {
+            'css/main.css': '@import "theme/colors.css";',
+            'css/theme/colors.css':
+                '.themed { background: url(../../../icons/icon.png); }'
+        });
+        expect(css).toContain('../../../icons/icon.png');
     });
 
     it('leaves external imports alone', async () => {

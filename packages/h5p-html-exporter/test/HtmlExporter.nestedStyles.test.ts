@@ -1,12 +1,13 @@
 import { Readable } from 'stream';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 
 import {
     IContentStorage,
     IH5PConfig,
     ILibraryName,
     ILibraryStorage,
-    IPlayerModel
+    IPlayerModel,
+    Logger
 } from '@lumieducation/h5p-server';
 
 import HtmlExporter from '../src/HtmlExporter';
@@ -92,17 +93,57 @@ describe('nested CSS in path-based library exports', () => {
         expect(reads).toEqual(['H5P.Test/style.css', 'H5P.Test/sub/a.css']);
     });
 
-    it.each([
-        ['@import "../../H5P.Other-1.0/x.css";', 'import'],
-        ['.icon { background: url(../../icon.png); }', 'asset']
-    ])('rejects a path outside the library in %s', async (rule, kind) => {
+    it('skips outside URLs in the entry stylesheet too', async () => {
+        const { bundle, reads } = fixture({
+            'style.css': '.icon { background: url(../other/icon.png?v=1); }'
+        });
+        expect(await bundle()).toContain('../other/icon.png?v=1');
+        expect(reads).toEqual(['H5P.Test/style.css']);
+    });
+
+    it('rejects an import outside the library', async () => {
         const { bundle, reads } = fixture({
             'style.css': '@import "sub/a.css";',
-            'sub/a.css': rule
+            'sub/a.css': '@import "../../H5P.Other-1.0/x.css";'
         });
         await expect(bundle()).rejects.toThrow(
-            `Invalid library stylesheet ${kind}`
+            'Invalid library stylesheet import'
         );
         expect(reads).toEqual(['H5P.Test/style.css', 'H5P.Test/sub/a.css']);
     });
+
+    it.each([
+        ['other.css', '../H5P.Other-1.0/icon.png?v=2#mask'],
+        ['sub/a.css', '../../icon.png'],
+        ['sub/a.css', '../..']
+    ])(
+        'leaves an out-of-library URL in %s intact without reading it (%s)',
+        async (file, url) => {
+            const { bundle, reads } = fixture({
+                'style.css': `@import "${file}"; .local { background: url(ok.png); }`,
+                [file]: `.icon { background: url("${url}"); }`,
+                'ok.png': 'local'
+            });
+            const warn = vi
+                .spyOn(Logger.prototype, 'warn')
+                .mockImplementation(() => {});
+            try {
+                const css = await bundle();
+                expect(css).toContain(url);
+                expect(css).toContain(Buffer.from('local').toString('base64'));
+                expect(reads).toEqual([
+                    'H5P.Test/style.css',
+                    `H5P.Test/${file}`,
+                    'H5P.Test/ok.png'
+                ]);
+                expect(warn.mock.calls).toEqual([
+                    [
+                        'Skipped a stylesheet resource outside H5P.Test-1.0 during HTML export.'
+                    ]
+                ]);
+            } finally {
+                warn.mockRestore();
+            }
+        }
+    );
 });
