@@ -16,12 +16,13 @@ was created and these changes might not be reflected in this document. In doubt
 you should consult the source code yourself and make sure the information
 provided here is correct!**
 
-_Last update of this document: 28th June 2020_
+_Original overview compiled on 28 June 2020. User states and completion
+results reviewed on 28 December 2026._
 
 ## Stored personal data
 
-The library itself does not store personal data as such. For example it keeps no
-user directory.
+The library keeps no user directory. It can store personal data through the
+storage implementations your application supplies.
 
 ## Processed personal data
 
@@ -37,8 +38,7 @@ future: other users).
 
 ## Usage-based personal data
 
-When the user does certain actions in the system, the following data is stored
-(if the user chooses to do so):
+Creating content and uploading files can store the following data.
 
 - h5p content objects
     - includes all personal data entered by the user as metadata (e.g. revision
@@ -50,7 +50,32 @@ When the user does certain actions in the system, the following data is stored
     - includes user id of the user who uploaded the file
     - includes upload date and time
 
+If your application supplies an `IContentUserDataStorage` implementation,
+the library can also store the following data about learners.
+
+- [User states](user-content-state.md) (`IContentUserData`) can include
+  answers and progress. Each state is associated with a user ID, a content
+  ID and, optionally, a context ID that can distinguish attempts.
+- [Completion results](completion-tracking.md) (`IFinishedUserData`) include
+  the user ID, content ID, score, maximum score, opening and completion
+  timestamps and duration.
+
+To disable state saving, set `contentUserStateSaveInterval` to `false`.
+To disable completion reporting, set `setFinishedEnabled` to `false`.
+The standard Express routes reject saves when the corresponding feature
+is disabled. If your application calls the storage or manager directly,
+check those calls too.
+Disabling either feature leaves existing records in storage.
+
 ### Retention times
+
+The library sets no expiry time for user states or completion results.
+Your application can delete them separately for a user with the storage
+methods `deleteAllContentUserDataByUser` and `deleteFinishedDataByUser`.
+Before updating content, `H5PEditor.saveOrUpdateContent` removes states
+marked for invalidation. After deleting content, `ContentManager.deleteContent`
+tries to delete both states and results for that content. It logs cleanup
+errors and continues, so check for remaining records if cleanup fails.
 
 - h5p content objects: kept until explicitly deleted by the implementation
 - uploaded resources:
