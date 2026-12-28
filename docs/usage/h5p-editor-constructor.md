@@ -43,6 +43,11 @@ The `libraryStorage` provides information about installed libraries and installs
 them. It must implement the {@link @lumieducation/h5p-server!ILibraryStorage}
 interface.
 
+When a library is missing, `ILibraryStorage.getLibrary` should throw an
+`H5pError` with HTTP status 404. This lets the library manager skip a version
+removed between listing its name and reading its metadata. Report other
+storage failures separately so they cannot produce a partial list.
+
 If you store all library information as files in folders under `./h5p/libraries`
 you can use the sample implementation in {@link
 @lumieducation/h5p-server!fsImplementations.FileLibraryStorage}:

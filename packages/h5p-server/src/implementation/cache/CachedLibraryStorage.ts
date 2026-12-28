@@ -11,6 +11,7 @@ import {
     IFileStats,
     IAdditionalLibraryMetadata
 } from '../../types';
+import H5pError from '../../helpers/H5pError';
 import LibraryName from '../../LibraryName';
 import InstalledLibrary from '../../InstalledLibrary';
 
@@ -263,7 +264,17 @@ export default class CachedLibraryStorage implements ILibraryStorage {
     public async getLibrary(library: ILibraryName): Promise<IInstalledLibrary> {
         const result: IInstalledLibrary = await this.cache.wrap(
             this.getCacheKeyForMetadata(library, this.METADATA_CACHE_KEY),
-            () => this.storage.getLibrary(library)
+            async () => {
+                const metadata = await this.storage.getLibrary(library);
+                if (!metadata) {
+                    throw new H5pError(
+                        'library-not-found',
+                        { name: LibraryName.toUberName(library) },
+                        404
+                    );
+                }
+                return metadata;
+            }
         );
         // The ILibraryInterface contains methods, so we must construct an
         // object with these methods if we obtained the data from the cache.

@@ -427,12 +427,14 @@ export default class H5PEditor {
         );
         this.validateLanguageCode(language);
 
-        if (!(await this.libraryManager.libraryExists(library))) {
-            throw new H5pError(
+        const libraryNotFound = () =>
+            new H5pError(
                 'library-not-found',
                 { name: LibraryName.toUberName(library) },
                 404
             );
+        if (!(await this.libraryManager.libraryExists(library))) {
+            throw libraryNotFound();
         }
 
         const [
@@ -454,9 +456,14 @@ export default class H5PEditor {
             this.libraryManager.getSemantics(library),
             this.libraryManager.getLanguage(library, language),
             this.libraryManager.listLanguages(library),
-            this.libraryManager.getLibrary(library, language),
+            this.libraryManager.getLibrary(library, language, {
+                throwOnError: true
+            }),
             this.libraryManager.getUpgradesScriptPath(library)
         ]);
+        if (!installedLibrary) {
+            throw libraryNotFound();
+        }
         return {
             languages,
             semantics,

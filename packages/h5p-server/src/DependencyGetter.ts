@@ -103,6 +103,9 @@ export default class DependencyGetter {
             // referenced in the parameters, but don't exist)
             return libraries;
         }
+        if (!metadata) {
+            return libraries;
+        }
         if (!doNotAdd?.some((dna) => LibraryName.equal(dna, library))) {
             libraries.add(LibraryName.toUberName(library));
         }
