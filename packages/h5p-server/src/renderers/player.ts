@@ -20,6 +20,6 @@ export default (model: IPlayerModel): string => `<!doctype html>
 </head>
 <body>
     <div class="h5p-content" data-content-id="${escapeHtml(model.contentId)}"></div>
-    <a href="${escapeHtml(model.downloadPath)}">Download</button>
+    <a href="${escapeHtml(model.downloadPath)}">Download</a>
 </body>
 </html>`;
