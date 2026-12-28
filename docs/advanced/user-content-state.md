@@ -19,9 +19,9 @@ into textboxes are the same as when they last left off.
 - The H5P core client sends the state to an AJAX route on the server (specified
   in H5PIntegration).
 - The server stores the state in a special storage system. When content is
-  deleted, the user state is deleted as well. When content is updated, the user
-  state is deleted if the content type requests this (the case for (nearly?) all
-  content types).
+  deleted, the server also tries to delete its user states. When content is
+  updated, the user state is deleted if the content type requests this (the
+  case for (nearly?) all content types).
 - When the user later re-opens the content, the server checks if there is a user
   state for the user that should be "preloaded". This means that the initial
   information about the content object also includes the state and the client
@@ -82,6 +82,11 @@ Reuse the instance across requests. Separate instances and processes do not
 share this queue. A missing file starts empty. If an existing file cannot be
 read as a JSON array, the save rejects with an `H5pError` and leaves the
 file untouched.
+
+`deleteAllContentUserDataByContentId` succeeds if the file is already absent.
+If removal fails, the storage method rejects with an `H5pError`.
+`ContentManager.deleteContent` logs cleanup failures after deleting the content
+and continues without rolling back the deletion.
 
 ## Configuration options
 
