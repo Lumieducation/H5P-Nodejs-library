@@ -378,31 +378,31 @@ export default class ContentTypeInformationRepository {
         }
 
         return contentTypes.map((ct) => {
-            const cleanMachineName = ct.machineName.replace('.', '_');
             return {
                 ...ct,
-                summary: this.translator.tryLocalize(
-                    `${cleanMachineName}.summary`,
+                summary: this.translator.tryLocalizeLibraryField(
+                    ct.machineName,
+                    'summary',
                     ct.summary,
                     language
                 ),
-                description: this.translator.tryLocalize(
-                    `${cleanMachineName}.description`,
+                description: this.translator.tryLocalizeLibraryField(
+                    ct.machineName,
+                    'description',
                     ct.description,
                     language
                 ),
                 keywords: ct.keywords.map((kw) =>
-                    this.translator.tryLocalize(
-                        `${ct.machineName.replace(
-                            '.',
-                            '_'
-                        )}.keywords.${kw.replace('_', ' ')}`,
+                    this.translator.tryLocalizeLibraryField(
+                        ct.machineName,
+                        'keywords',
                         kw,
                         language
                     )
                 ),
-                title: this.translator.tryLocalize(
-                    `${cleanMachineName}.title`,
+                title: this.translator.tryLocalizeLibraryField(
+                    ct.machineName,
+                    'title',
                     ct.title,
                     language
                 )

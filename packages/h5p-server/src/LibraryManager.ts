@@ -263,8 +263,9 @@ export default class LibraryManager {
                 !language.toLowerCase().startsWith('en-')
             ) {
                 log.debug(`Trying to localize title`);
-                metadata.title = this.translator.tryLocalize(
-                    `${metadata.machineName.replace('.', '_')}.title`,
+                metadata.title = this.translator.tryLocalizeLibraryField(
+                    metadata.machineName,
+                    'title',
                     metadata.title,
                     language
                 );
