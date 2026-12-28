@@ -49,7 +49,9 @@ into textboxes are the same as when they last left off.
   @lumieducation/h5p-mongos3!MongoContentUserDataStorage |
   MongoContentUserDataStorage}. There's also a file-based implementation {@link
   @lumieducation/h5p-server!fsImplementations.FileContentUserDataStorage} that
-  you can use for development or testing purposes.
+  you can use for development or testing purposes. If a state file cannot be written,
+  the operation rejects with an `H5pError`. Deletion by user still attempts the
+  remaining files before reporting a write failure.
 - Pass the implementation of {@link
   @lumieducation/h5p-server!IContentUserDataStorage | IContentUserDataStorage}
   into the `H5PEditor` and `H5PPlayer` constructor.

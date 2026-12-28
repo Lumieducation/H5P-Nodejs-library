@@ -10,10 +10,26 @@ import {
     IFinishedUserData,
     IUser
 } from '../../types';
+import H5pError from '../../helpers/H5pError';
 import Logger from '../../helpers/Logger';
 import { checkFilename, sanitizeFilename } from './filenameUtils';
 
 const log = new Logger('FileContentUserDataStorage');
+
+async function writeUserDataFile(
+    filename: string,
+    data: IContentUserData[] | IFinishedUserData[]
+): Promise<void> {
+    try {
+        await writeFile(filename, JSON.stringify(data));
+    } catch (error) {
+        // Express may send the message of an ordinary Error to the client.
+        log.error('Failed to write user data', error?.code);
+        throw new H5pError(
+            'storage-file-implementations:user-data-write-failed'
+        );
+    }
+}
 
 /**
  * Saves user data in JSON files on the disk. It creates one file per content
@@ -143,17 +159,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         );
 
         newUserData.push(userData);
-        try {
-            await writeFile(filename, JSON.stringify(newUserData));
-        } catch (error) {
-            log.error(
-                'createOrUpdateContentUserData',
-                'Error while writing user data to file for contentId',
-                userData.contentId,
-                'Error:',
-                error
-            );
-        }
+        await writeUserDataFile(filename, newUserData);
     }
 
     public async deleteInvalidatedContentUserData(
@@ -175,26 +181,19 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             oldData = [];
         }
 
-        // make sure we have only one entry for contentId, dataType, subContentId and user
         const newUserData = oldData.filter(
             (data) => data.contentId !== contentId || !data.invalidate
         );
-
-        try {
-            await writeFile(filename, JSON.stringify(newUserData));
-        } catch (error) {
-            log.error(
-                'deleteInvalidatedContentUserData',
-                'Error while writing user data to file for contentId',
-                contentId,
-                'Error:',
-                error
-            );
+        if (newUserData.length === oldData.length) {
+            return;
         }
+
+        await writeUserDataFile(filename, newUserData);
     }
 
     public async deleteAllContentUserDataByUser(user: IUser): Promise<void> {
         const files = await getAllFiles(this.directory);
+        let writeFailure: H5pError;
         for (const file of files) {
             if (!file.endsWith('-userdata.json')) {
                 continue;
@@ -224,19 +223,17 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                     error
                 );
             }
-            if (newData) {
+            if (newData && newData.length !== data.length) {
                 try {
-                    await writeFile(file, JSON.stringify(newData));
+                    await writeUserDataFile(file, newData);
                 } catch (error) {
-                    log.error(
-                        'deleteAllContentUserDataByUser',
-                        'Error writing data to file',
-                        file,
-                        'Error:',
-                        error
-                    );
+                    // Continue erasing other files before reporting failure.
+                    writeFailure = error;
                 }
             }
+        }
+        if (writeFailure) {
+            throw writeFailure;
         }
     }
 
@@ -317,17 +314,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
 
         newData.push(finishedData);
 
-        try {
-            await writeFile(filename, JSON.stringify(newData));
-        } catch (error) {
-            log.error(
-                'createOrUpdateFinishedData',
-                'Error while writing finished data to file for contentId',
-                finishedData.contentId,
-                'Error:',
-                error
-            );
-        }
+        await writeUserDataFile(filename, newData);
     }
 
     public async getFinishedDataByContentId(
@@ -416,6 +403,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
 
     public async deleteFinishedDataByUser(user: IUser): Promise<void> {
         const files = await getAllFiles(this.directory);
+        let writeFailure: H5pError;
         for (const file of files) {
             if (!file.endsWith('-finished.json')) {
                 continue;
@@ -445,19 +433,17 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                     error
                 );
             }
-            if (newData) {
+            if (newData && newData.length !== data.length) {
                 try {
-                    await writeFile(file, JSON.stringify(newData));
+                    await writeUserDataFile(file, newData);
                 } catch (error) {
-                    log.error(
-                        'deleteFinishedDataByUser',
-                        'Error writing data to file',
-                        file,
-                        'Error:',
-                        error
-                    );
+                    // Continue erasing other files before reporting failure.
+                    writeFailure = error;
                 }
             }
+        }
+        if (writeFailure) {
+            throw writeFailure;
         }
     }
 
