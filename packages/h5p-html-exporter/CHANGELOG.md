@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.42](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.41...v11.0.42) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-html-exporter:** keep exporting when a stylesheet asset is outside the library ([#4856](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4856)) ([a0a6d9d](https://github.com/Lumieducation/H5P-Nodejs-library/commit/a0a6d9d2603f89534befd2b92755be97429bfa6e)), closes [#4855](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4855)
+
 ## [11.0.41](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.40...v11.0.41) (2026-12-28)
 
 ### Bug Fixes
