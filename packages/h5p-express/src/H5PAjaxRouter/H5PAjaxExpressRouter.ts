@@ -104,13 +104,23 @@ export default function (
         );
     }
 
+    // Keep the nested routers' own defaults for existing applications.
+    const dataRouteOptions = routeOptions.inheritDataRouteErrorOptions
+        ? { handleErrors: undefinedOrTrue(routeOptions.handleErrors) }
+        : undefined;
+    const dataRouteLanguage = routeOptions.inheritDataRouteErrorOptions
+        ? languageOverride
+        : undefined;
+
     // save and retrieve the state of individual users
     if (undefinedOrTrue(routeOptions.routeContentUserData)) {
         router.use(
             h5pEditor.config.contentUserDataUrl,
             ContentUserDataExpressRouter(
                 h5pEditor.contentUserDataManager,
-                h5pEditor.config
+                h5pEditor.config,
+                dataRouteOptions,
+                dataRouteLanguage
             )
         );
     }
@@ -121,7 +131,9 @@ export default function (
             h5pEditor.config.setFinishedUrl,
             FinishedDataExpressRouter(
                 h5pEditor.contentUserDataManager,
-                h5pEditor.config
+                h5pEditor.config,
+                dataRouteOptions,
+                dataRouteLanguage
             )
         );
     }

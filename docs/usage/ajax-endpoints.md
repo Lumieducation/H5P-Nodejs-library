@@ -48,10 +48,19 @@ list or delete content!
 You can customize which endpoints you want to use by setting the respective
 flags in the `options` object. By default, the adapter will handle **all**
 routes and you can turn individual ones off by setting `routeXX` to false. You
-can also turn off the error handling (`handleErrors: false`). Normally, the
-router will send back localized responses that the H5P client can understand. If
-you turn error handling off, the routes will throw errors that you have to
-handle yourself!
+can also set `handleErrors: false` to pass errors to your application's Express
+error middleware. Otherwise the adapter sends localized responses to the H5P
+client.
+
+The nested `contentUserData` and `finishedData` routes keep their own error
+handling and use the detected language by default, even if the parent router
+has custom settings. Existing applications can keep their current options.
+
+To apply the parent's settings to these two routes, add
+`inheritDataRouteErrorOptions: true` to `routeOptions`. With error handling
+enabled, the nested routes then use `languageOverride` with the i18next
+middleware. With `handleErrors: false`, register Express error middleware after
+the router to handle errors from these routes as well.
 
 **IMPORTANT:** The adapter expects the requests object of Express to be extended
 like this:
