@@ -401,6 +401,12 @@ export default class PackageExporter {
 
         for (const file of files) {
             if (file.filePath.length >= maxFilenameLength) {
+                // Each file is written to the archive once, even when several
+                // fields reference it.
+                if (Object.hasOwn(substitutions, file.filePath)) {
+                    file.context.params.path = substitutions[file.filePath];
+                    continue;
+                }
                 const newFilename = await generateFilename(
                     file.filePath,
                     (filenameToCheck) =>
