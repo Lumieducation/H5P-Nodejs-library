@@ -9,10 +9,14 @@ import { H5PPlayerComponent } from '../src/h5p-player';
  */
 async function renderPlayer(
     contentId: string,
-    embedTypes: string[]
+    embedTypes: string[],
+    externalDispatcher?: {
+        on: ReturnType<typeof vi.fn>;
+        off: ReturnType<typeof vi.fn>;
+    }
 ): Promise<HTMLElement> {
     const init = vi.fn();
-    vi.stubGlobal('H5P', { init });
+    vi.stubGlobal('H5P', { init, externalDispatcher });
     const player = document.createElement('h5p-player') as H5PPlayerComponent;
     document.body.appendChild(player);
     player.loadContentCallback = async () =>
@@ -42,6 +46,30 @@ describe('H5PPlayerComponent', () => {
     afterEach(() => {
         document.body.replaceChildren();
         delete window.H5PIntegration;
+    });
+
+    it('only forwards xAPI statements for this content, even after one without extensions', async () => {
+        const dispatcher = { on: vi.fn(), off: vi.fn() };
+        const player = await renderPlayer('123', ['div'], dispatcher);
+        const forward = vi.fn();
+        player.addEventListener('xAPI', forward);
+        const [, onStatement] = dispatcher.on.mock.calls.find(
+            ([type]) => type === 'xAPI'
+        );
+        const send = (definition: object) => {
+            const statement = { object: { definition } };
+            onStatement({ data: { statement } });
+            return statement;
+        };
+        const key = 'http://h5p.org/x-api/h5p-local-content-id';
+        send({});
+        send({ extensions: null });
+        send({ extensions: { [key]: 456 } });
+        expect(forward).not.toHaveBeenCalled();
+
+        const statement = send({ extensions: { [key]: 123 } });
+        expect(forward).toHaveBeenCalledTimes(1);
+        expect(forward.mock.calls[0][0].detail.statement).toBe(statement);
     });
 
     it('renders without logging the read-only state', async () => {
