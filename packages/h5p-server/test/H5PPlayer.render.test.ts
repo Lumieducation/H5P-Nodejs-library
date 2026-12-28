@@ -182,6 +182,7 @@ describe('H5P.render()', () => {
         );
         config.contentUserStateSaveInterval = false;
         expect((await render(false)).integration.saveFreq).toBe(false);
+        expect((await render(true)).integration.saveFreq).toBe(false);
     });
 
     it('adds the contextId to the contentUserData POST URL if contextId is used', async () => {
