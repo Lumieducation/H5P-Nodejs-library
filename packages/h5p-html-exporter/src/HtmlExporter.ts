@@ -507,6 +507,16 @@ export default class HtmlExporter {
                     ? `/${LibraryName.toUberName(library)}/`
                     : undefined;
                 const from = libraryRoot ? libraryRoot + filename : filename;
+                const internalizeUrls = postCssUrl({
+                    url: this.urlInternalizer(
+                        filename,
+                        library,
+                        editor,
+                        core,
+                        usedFiles,
+                        libraryRoot
+                    )
+                });
                 let processedCss: string;
                 const pCss = postCss(
                     // add support for @import statements in CSS
@@ -546,9 +556,6 @@ export default class HtmlExporter {
                             return txt;
                         },
                         plugins: [
-                            // We need to add the plugins redundantly, as the
-                            // files inside the imported css files also need to
-                            // be parsed.
                             postCssRemoveRedundantUrls(
                                 undefined,
                                 library
@@ -563,16 +570,10 @@ export default class HtmlExporter {
                                       }
                                     : undefined
                             ),
-                            postCssUrl({
-                                url: this.urlInternalizer(
-                                    filename,
-                                    library,
-                                    editor,
-                                    core,
-                                    usedFiles,
-                                    libraryRoot
-                                )
-                            })
+                            // postcss-url uses each declaration's source file.
+                            // Process library URLs once after inlining imports so
+                            // a skipped URL cannot be retried in the outer CSS.
+                            ...(library ? [] : [internalizeUrls])
                         ]
                     }),
                     postCssRemoveRedundantUrls(
@@ -586,15 +587,7 @@ export default class HtmlExporter {
                               }
                             : undefined
                     ),
-                    postCssUrl({
-                        url: this.urlInternalizer(
-                            filename,
-                            library,
-                            editor,
-                            core,
-                            usedFiles
-                        )
-                    })
+                    internalizeUrls
                 );
                 let oldCwd;
                 try {
@@ -956,7 +949,10 @@ export default class HtmlExporter {
                         p === '..' ||
                         p.startsWith('../'))
                 ) {
-                    throw new Error('Invalid library stylesheet asset');
+                    log.warn(
+                        `Skipped a stylesheet resource outside ${LibraryName.toUberName(library)} during HTML export.`
+                    );
+                    return asset.url;
                 }
                 try {
                     usedFiles.addFile(library, p);

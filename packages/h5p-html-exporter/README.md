@@ -5,6 +5,14 @@ The H5P HTML exporter is a component meant to be used in a server running
 It creates self-contained and minified HTML bundles that can be used to
 distribute H5P content without a H5P compatible online system.
 
+## Stylesheet resources
+
+The exporter resolves relative asset URLs from the stylesheet that uses them.
+If a URL points outside the library, the exporter leaves it unchanged and logs a
+warning without reading the file. The exported page may need that resource at
+the original URL. A relative `@import` that leaves the library still stops the
+export.
+
 ## Support
 
 This work obtained financial support for development from the German
