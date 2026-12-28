@@ -40,6 +40,55 @@ describe('FileContentUserDataStorage write failures', () => {
         await directory.cleanup();
     });
 
+    it('does not create a state file during invalidation', async () => {
+        vi.mocked(writeFile).mockClear();
+        await storage.deleteInvalidatedContentUserData('missing');
+        expect(writeFile).not.toHaveBeenCalled();
+    });
+
+    it('leaves valid states untouched during invalidation', async () => {
+        const valid = { ...state, invalidate: false };
+        await storage.createOrUpdateContentUserData(valid);
+        vi.mocked(writeFile).mockClear();
+
+        await storage.deleteInvalidatedContentUserData(state.contentId);
+
+        expect(writeFile).not.toHaveBeenCalled();
+        await expect(storage.getContentUserDataByUser(user)).resolves.toEqual([
+            valid
+        ]);
+    });
+
+    it('skips state files belonging only to other users', async () => {
+        const other = { ...state, contentId: '2', userId: 'other' };
+        await storage.createOrUpdateContentUserData(other);
+        vi.mocked(writeFile).mockClear();
+
+        await storage.deleteAllContentUserDataByUser(user);
+
+        expect(writeFile).toHaveBeenCalledOnce();
+        await expect(storage.getContentUserDataByUser(user)).resolves.toEqual(
+            []
+        );
+        await expect(
+            storage.getContentUserDataByContentIdAndUser('2', 'other')
+        ).resolves.toEqual([other]);
+    });
+
+    it('skips completion files belonging only to other users', async () => {
+        const other = { ...finished, contentId: '2', userId: 'other' };
+        await storage.createOrUpdateFinishedData(other);
+        vi.mocked(writeFile).mockClear();
+
+        await storage.deleteFinishedDataByUser(user);
+
+        expect(writeFile).toHaveBeenCalledOnce();
+        await expect(storage.getFinishedDataByUser(user)).resolves.toEqual([]);
+        await expect(storage.getFinishedDataByContentId('2')).resolves.toEqual([
+            other
+        ]);
+    });
+
     it.each([
         [
             'states',

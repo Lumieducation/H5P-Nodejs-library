@@ -181,10 +181,12 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             oldData = [];
         }
 
-        // make sure we have only one entry for contentId, dataType, subContentId and user
         const newUserData = oldData.filter(
             (data) => data.contentId !== contentId || !data.invalidate
         );
+        if (newUserData.length === oldData.length) {
+            return;
+        }
 
         await writeUserDataFile(filename, newUserData);
     }
@@ -221,7 +223,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                     error
                 );
             }
-            if (newData) {
+            if (newData && newData.length !== data.length) {
                 try {
                     await writeUserDataFile(file, newData);
                 } catch (error) {
@@ -431,7 +433,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                     error
                 );
             }
-            if (newData) {
+            if (newData && newData.length !== data.length) {
                 try {
                     await writeUserDataFile(file, newData);
                 } catch (error) {
