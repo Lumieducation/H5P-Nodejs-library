@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.40](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.39...v11.0.40) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-server:** report failed state and completion file removals ([#4850](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4850)) ([41cbe02](https://github.com/Lumieducation/H5P-Nodejs-library/commit/41cbe02ab181a360e681dc563dc6fe6e5bca4ef1))
+
 ## [11.0.39](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.38...v11.0.39) (2026-12-28)
 
 ### Bug Fixes
