@@ -75,6 +75,21 @@ or use the xAPI capabilities of the {@link
 - You can enable or disable the feature by setting `setFinishedEnabled` in
   {@link @lumieducation/h5p-server!IH5PConfig | IH5PConfig}.
 
+### Numeric scores and times in Express
+
+URL-encoded forms send numbers as strings. Both Express routers pass those
+values to storage unchanged by default. To receive numbers for new submissions,
+set `parseFinishedDataNumbers: true` in the options for `h5pAjaxExpressRouter`
+or pass `{ handleErrors: true, parseFinishedDataNumbers: true }` to
+`finishedDataExpressRouter`.
+
+This option accepts finite JSON numbers and decimal strings for `score`,
+`maxScore`, `opened`, `finished` and `time`. Omitted fields stay undefined.
+The content ID stays a string. Malformed values such as blank strings or
+repeated fields parsed as arrays trigger a `malformed-request` error before
+the save. The built-in error handler returns HTTP 400. Existing records are
+unchanged, so account for both types when reading older data.
+
 ## Security considerations
 
 You should implement CSRF tokens when using completion tracking as the POST

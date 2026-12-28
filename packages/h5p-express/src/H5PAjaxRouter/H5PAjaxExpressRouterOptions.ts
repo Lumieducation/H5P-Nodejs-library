@@ -6,6 +6,8 @@ export default class H5PAjaxExpressRouterOptions {
     public routeContentUserData?: boolean = true;
     public routeCoreFiles?: boolean = true;
     public routeEditorCoreFiles?: boolean = true;
+    /** Parse submitted completion scores and times as finite numbers. Defaults to false. */
+    public parseFinishedDataNumbers?: boolean;
     public routeFinishedData?: boolean = true;
     public routeGetAjax?: boolean = true;
     public routeGetContentFile?: boolean = true;
