@@ -1,6 +1,8 @@
 import { once } from 'events';
 import { PassThrough, Readable, Writable } from 'stream';
+import { buffer, json } from 'stream/consumers';
 import { setImmediate } from 'timers/promises';
+import yauzl from 'yauzl-promise';
 
 import LibraryManager from '../src/LibraryManager';
 import PackageExporter from '../src/PackageExporter';
@@ -10,7 +12,11 @@ import User from './User';
 function createExporter(
     location: 'content' | 'library',
     getFileStream: (filename: string) => Promise<Readable>,
-    listFiles: () => Promise<string[]> = async () => ['first.txt', 'second.txt']
+    listFiles: () => Promise<string[]> = async () => [
+        'first.txt',
+        'second.txt'
+    ],
+    images: Record<string, { path: string }> = {}
 ) {
     const library = {
         machineName: 'H5P.Sample',
@@ -18,7 +24,8 @@ function createExporter(
         minorVersion: 0
     };
     const manager = {
-        getSemantics: async () => [],
+        getSemantics: async () =>
+            Object.keys(images).map((name) => ({ name, type: 'image' })),
         libraryStorage: { getLibrary: async () => ({}) },
         listFiles: async () => (location === 'library' ? listFiles() : []),
         getFileStream: (_owner: unknown, filename: string) =>
@@ -26,7 +33,7 @@ function createExporter(
     } as unknown as LibraryManager;
     const storage = {
         contentExists: async () => true,
-        getParameters: async () => ({}),
+        getParameters: async () => images,
         getMetadata: async () => ({
             mainLibrary: library.machineName,
             preloadedDependencies: [library]
@@ -39,6 +46,54 @@ function createExporter(
         exportMaxContentPathLength: 255
     });
 }
+
+it('writes a shared long image path once and points every reference to its ZIP entry', async () => {
+    const shared = `images/${'a'.repeat(244)}.png`;
+    const distinct = `images/${'a'.repeat(245)}.png`;
+    const images = {
+        first: { path: shared },
+        other: { path: distinct },
+        again: { path: shared },
+        short: { path: 'images/small.png' }
+    };
+    const exporter = createExporter(
+        'content',
+        async () => Readable.from(['image data']),
+        async () => [shared, distinct, 'images/small.png'],
+        images
+    );
+    const output = new PassThrough();
+    const [bytes] = await Promise.all([
+        buffer(output),
+        exporter.createPackage('1', output, new User())
+    ]);
+    const zip = await yauzl.fromBuffer(bytes);
+    try {
+        const entries = await zip.readEntries();
+        const manifest = entries.find(
+            (entry) => entry.filename === 'content/content.json'
+        );
+        const params = (await json(
+            await manifest.openReadStream()
+        )) as typeof images;
+        expect(params.first.path).toBe(params.again.path);
+        expect(params.first.path).not.toBe(shared);
+        expect(params.other.path).not.toBe(params.first.path);
+        expect(params.short.path).toBe('images/small.png');
+        expect(
+            entries
+                .map((entry) => entry.filename)
+                .filter((name) => name.startsWith('content/images/'))
+                .sort()
+        ).toEqual(
+            [params.first.path, params.other.path, params.short.path]
+                .map((name) => `content/${name}`)
+                .sort()
+        );
+    } finally {
+        await zip.close();
+    }
+});
 
 it.each(['content', 'library'] as const)(
     'aborts an export when an open %s file later fails',
