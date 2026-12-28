@@ -16,7 +16,7 @@ import {
     Logger
 } from '@lumieducation/h5p-server';
 
-import listFilesForDeletion from './listFilesForDeletion';
+import listCompleteFiles from './listFilesForDeletion';
 import {
     validateMediaFilename,
     sanitizeFilename,
@@ -259,7 +259,7 @@ export default class MongoS3ContentStorage implements IContentStorage {
     ): Promise<void> {
         log.debug(`Deleting content with id ${contentId}.`);
         try {
-            const filesToDelete = await listFilesForDeletion(
+            const filesToDelete = await listCompleteFiles(
                 this.s3,
                 this.options.s3Bucket,
                 MongoS3ContentStorage.getS3Key(contentId, '')
@@ -555,21 +555,34 @@ export default class MongoS3ContentStorage implements IContentStorage {
      * Gets the filenames of files added to the content with addContentFile(...) (e.g. images, videos or other files)
      * @param contentId the piece of content
      * @param user the user who wants to access the piece of content
+     * @param options.requireComplete Reject failed or incomplete S3 listings during export.
+     * @throws H5pError if a complete listing is required but unavailable
      * @returns a list of files that are used in the piece of content, e.g. ['image1.png', 'video2.mp4']
      * @throws InvalidS3ContinuationError if a truncated page has a missing or repeated token
      */
     public async listFiles(
         contentId: ContentId,
-        user: IUser
+        user: IUser,
+        options?: { requireComplete?: boolean }
     ): Promise<string[]> {
         log.debug(`Listing files in content object with id ${contentId}.`);
 
         const prefix = MongoS3ContentStorage.getS3Key(contentId, '');
+        if (options?.requireComplete) {
+            try {
+                return await listCompleteFiles(
+                    this.s3,
+                    this.options.s3Bucket,
+                    prefix
+                );
+            } catch {
+                throw new H5pError('download-content-unreadable-data', {}, 500);
+            }
+        }
         let files: string[];
         try {
             files = await listS3Files(this.s3, this.options.s3Bucket, prefix);
         } catch (error) {
-            // PackageExporter treats an empty list as content without media.
             if (error instanceof InvalidS3ContinuationError) throw error;
             log.debug(
                 `There was an error while getting list of files from S3. This might not be a problem if no files were added to the content object.`
