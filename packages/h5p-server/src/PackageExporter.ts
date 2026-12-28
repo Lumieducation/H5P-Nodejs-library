@@ -224,7 +224,8 @@ export default class PackageExporter {
         log.info(`adding content files to ${contentId}`);
         const contentFiles = await this.contentStorage.listFiles(
             contentId,
-            user
+            user,
+            { requireComplete: true }
         );
 
         for (const contentFile of contentFiles) {

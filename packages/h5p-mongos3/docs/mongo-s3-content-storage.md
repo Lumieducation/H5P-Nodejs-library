@@ -62,6 +62,12 @@ const storage = new MongoS3ContentStorage(
 
 ### Notes
 
+- Package exports request a complete listing of content files. Grant
+  `s3:ListBucket` for the content prefix. If any page fails or pagination is
+  incomplete, the export fails. A successful empty listing still allows a
+  package without media. Other callers of `listFiles` can opt in with
+  `{ requireComplete: true }` as the third argument. Without it, ordinary
+  S3 request failures still return an empty list.
 - The function {@link initS3} creates an S3 client using the `aws-sdk` npm
   package.
 - The function {@link initMongo} creates a MongoDB

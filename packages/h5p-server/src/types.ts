@@ -918,10 +918,16 @@ export interface IContentStorage {
      * images, videos or other files)
      * @param contentId the piece of content
      * @param user the user who wants to access the piece of content
+     * @param options.requireComplete If supported, reject incomplete or failed
+     * listings instead of falling back to an empty list.
      * @returns a list of files that are used in the piece of content, e.g.
      * ['images/image1.png', 'videos/video2.mp4', 'file.xyz']
      */
-    listFiles(contentId: ContentId, user: IUser): Promise<string[]>;
+    listFiles(
+        contentId: ContentId,
+        user: IUser,
+        options?: { requireComplete?: boolean }
+    ): Promise<string[]>;
 
     /**
      * Removes invalid characters from filenames and enforces other filename
