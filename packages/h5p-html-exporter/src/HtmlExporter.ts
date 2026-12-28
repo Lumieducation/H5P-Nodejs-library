@@ -20,6 +20,7 @@ import {
     H5PPlayer,
     ContentFileScanner,
     LibraryManager,
+    Logger,
     serializeForInlineScript,
     streamToString,
     IIntegration,
@@ -30,6 +31,31 @@ import postCssRemoveRedundantUrls from './helpers/postCssRemoveRedundantFontUrls
 import LibrariesFilesList from './helpers/LibrariesFilesList';
 import framedTemplate from './framedTemplate';
 import minimalTemplate from './minimalTemplate';
+
+const log = new Logger('HtmlExporter');
+
+function warnOnResourceError(
+    error: unknown,
+    resource: 'content' | 'stylesheet'
+): void {
+    // A local-looking link or a library stylesheet may point to a missing
+    // file. Recognize the SDK, filesystem and S3 missing-file signals only.
+    if (error && typeof error === 'object') {
+        if (
+            ('errorId' in error &&
+                (error.errorId === 'content-file-missing' ||
+                    error.errorId === 'library-file-missing')) ||
+            ('code' in error &&
+                (error.code === 'ENOENT' || error.code === 'NoSuchKey')) ||
+            ('name' in error && error.name === 'NoSuchKey')
+        ) {
+            return;
+        }
+    }
+
+    // The original error can include private paths or storage credentials.
+    log.warn(`Could not embed a ${resource} resource in the HTML export.`);
+}
 
 /**
  * This script is used to change the default behavior of H5P when it gets
@@ -720,8 +746,7 @@ export default class HtmlExporter {
                             mimetypes.lookup(path.extname(fileRef.filePath));
                         fileRef.context.params.path = `data:${mimetype};base64,${base64}`;
                     } catch (error) {
-                        // We silently ignore errors, as there might be cases in
-                        // which YouTube links are not detected correctly.
+                        warnOnResourceError(error, 'content');
                     }
                 }
             })
@@ -892,10 +917,8 @@ export default class HtmlExporter {
                         await this.libraryStorage.getFileStream(library, p),
                         'base64'
                     )}`;
-                } catch {
-                    // There are edge cases in which there are non-existent files in
-                    // stylesheets as placeholders (H5P.BranchingScenario), so we
-                    // have to leave them in.
+                } catch (error) {
+                    warnOnResourceError(error, 'stylesheet');
                     return asset.relativePath;
                 }
             }
