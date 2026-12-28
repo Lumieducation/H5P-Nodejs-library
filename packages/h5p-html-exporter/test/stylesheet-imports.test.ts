@@ -58,6 +58,28 @@ describe('library stylesheet imports', () => {
         expect(css).toContain('.nested');
     });
 
+    it('inlines assets relative to the imported stylesheet', async () => {
+        const css = await bundle('https://example.org/h5p', {
+            'css/main.css': '@import "theme/colors.css";',
+            'css/theme/colors.css':
+                '.themed { background: url(icons/icon.png); }',
+            'css/theme/icons/icon.png': 'nested',
+            'css/icons/icon.png': 'unrelated'
+        });
+        expect(css).toContain(Buffer.from('nested').toString('base64'));
+        expect(css).not.toContain(Buffer.from('unrelated').toString('base64'));
+    });
+
+    it('rejects an imported asset outside the library', async () => {
+        await expect(
+            bundle('https://example.org/h5p', {
+                'css/main.css': '@import "theme/colors.css";',
+                'css/theme/colors.css':
+                    '.themed { background: url(../../../icons/icon.png); }'
+            })
+        ).rejects.toThrow('Invalid library stylesheet asset');
+    });
+
     it('leaves external imports alone', async () => {
         const css = await bundle('https://example.org/h5p', {
             'css/main.css':
