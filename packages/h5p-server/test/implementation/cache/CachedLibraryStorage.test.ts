@@ -1,4 +1,5 @@
 import path from 'path';
+import { Readable } from 'stream';
 import { createCache } from 'cache-manager';
 import { Keyv } from 'keyv';
 import { CacheableMemory } from 'cacheable';
@@ -303,6 +304,49 @@ describe('CachedLibraryStorage', () => {
         });
     });
     describe('cache invalidation', () => {
+        it('refreshes the language list when translations are added or cleared', async () => {
+            const { cachedStorage, uncachedStorage, tempDir } =
+                await initStorage({ useTemporaryDirectory: true });
+            try {
+                const manager = new LibraryManager(cachedStorage);
+                const library = {
+                    machineName: 'H5P.Example1',
+                    majorVersion: 1,
+                    minorVersion: 1
+                };
+                await manager.installFromDirectory(
+                    path.resolve(
+                        `${__dirname}/../../../../../test/data/libraries/H5P.Example1-1.1`
+                    )
+                );
+                const reads = vi.spyOn(uncachedStorage, 'getLanguages');
+                expect(await manager.listLanguages(library)).toContain('de');
+
+                await cachedStorage.addFile(
+                    library,
+                    'style.css',
+                    Readable.from([''])
+                );
+                expect(await manager.listLanguages(library)).toContain('de');
+                expect(reads).toHaveBeenCalledTimes(1);
+
+                await cachedStorage.addFile(
+                    library,
+                    'language/fr.json',
+                    Readable.from(['{}'])
+                );
+                expect(await manager.listLanguages(library)).toEqual(
+                    expect.arrayContaining(['de', 'fr', 'en'])
+                );
+
+                await cachedStorage.clearFiles(library);
+                expect(await manager.listLanguages(library)).toEqual([]);
+                expect(reads).toHaveBeenCalledTimes(3);
+            } finally {
+                await tempDir.cleanup();
+            }
+        });
+
         it('clears the cache of installed library names when invalidating the whole cache', async () => {
             const { cachedStorage, cacheCheck } = await initStorage();
             expect(
