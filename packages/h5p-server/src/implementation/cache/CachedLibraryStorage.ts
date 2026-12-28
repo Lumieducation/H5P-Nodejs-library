@@ -82,6 +82,11 @@ export default class CachedLibraryStorage implements ILibraryStorage {
             readStream
         );
         await this.deleteFileCache(library, filename);
+        if (filename.startsWith('language/')) {
+            await this.cache.del(
+                this.getCacheKeyForMetadata(library, this.LANGUAGES_CACHE_KEY)
+            );
+        }
         return result;
     }
 
@@ -123,12 +128,15 @@ export default class CachedLibraryStorage implements ILibraryStorage {
     public async clearFiles(library: ILibraryName): Promise<void> {
         const files = await this.storage.listFiles(library);
         await this.storage.clearFiles(library);
-        await this.cache.del(
-            this.getCacheKeyForMetadata(library, this.FILE_LIST)
-        );
-        await Promise.all(
-            files.map((file) => this.deleteFileCache(library, file))
-        );
+        await Promise.all([
+            this.cache.del(
+                this.getCacheKeyForMetadata(library, this.FILE_LIST)
+            ),
+            this.cache.del(
+                this.getCacheKeyForMetadata(library, this.LANGUAGES_CACHE_KEY)
+            ),
+            ...files.map((file) => this.deleteFileCache(library, file))
+        ]);
     }
 
     public async deleteLibrary(library: ILibraryName): Promise<void> {
