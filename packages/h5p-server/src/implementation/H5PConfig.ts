@@ -14,6 +14,10 @@ export default class H5PConfig implements IH5PConfig {
      */
     constructor(storage?: IKeyValueStorage, defaults?: Partial<IH5PConfig>) {
         this.storage = storage;
+        this.proxyMode = defaults?.proxyMode;
+        if (this.proxyMode === 'perRequest') {
+            this.proxy = defaults.proxy;
+        }
         if (defaults) {
             for (const key in defaults) {
                 if (this[key] !== undefined) {
@@ -96,6 +100,7 @@ export default class H5PConfig implements IH5PConfig {
         [machineName: string]: string[];
     };
     public playUrl: string = '/play';
+    public proxyMode?: IH5PConfig['proxyMode'];
     public proxy?: {
         host: string;
         port: number;

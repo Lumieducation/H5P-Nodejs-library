@@ -1827,9 +1827,13 @@ export interface IH5PConfig {
      */
     playUrl: string;
     /**
-     * Allows settings a http(s) proxy for outgoing requests. No proxy will be
-     * used if left undefined (or the one specified in the HTTPS_PROXY
-     * environment variable).
+     * Select perRequest to let Axios route HTTP and HTTPS separately,
+     * including redirects. The default preserves the legacy HTTPS agent.
+     */
+    proxyMode?: 'legacy' | 'perRequest';
+    /**
+     * Explicit forward proxy. In perRequest mode it applies to both HTTP
+     * and HTTPS and takes precedence over environment settings.
      */
     proxy?: {
         /**
