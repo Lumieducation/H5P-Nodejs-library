@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.36](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.35...v11.0.36) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-html-exporter:** warn when a resource cannot be embedded ([#4826](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4826)) ([7c32d11](https://github.com/Lumieducation/H5P-Nodejs-library/commit/7c32d113ddd7134103ee04562fa21e0c633da2d7))
+
 ## [11.0.35](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.34...v11.0.35) (2026-12-28)
 
 **Note:** Version bump only for package @lumieducation/h5p-html-exporter

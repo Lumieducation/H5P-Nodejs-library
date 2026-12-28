@@ -3,6 +3,10 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.36](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.35...v11.0.36) (2026-12-28)
+
+**Note:** Version bump only for package @lumieducation/h5p-svg-sanitizer
+
 ## [11.0.35](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.34...v11.0.35) (2026-12-28)
 
 **Note:** Version bump only for package @lumieducation/h5p-svg-sanitizer

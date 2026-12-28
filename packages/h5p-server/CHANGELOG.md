@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.36](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.35...v11.0.36) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-mongos3:** stream library bytes without stream-buffers ([#4827](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4827)) ([9d96a62](https://github.com/Lumieducation/H5P-Nodejs-library/commit/9d96a6214b1f923ecd2644f6420e120d7859d6e0)), closes [#4822](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4822)
+- **h5p-server:** reuse shortened paths for repeated media in exports ([#4825](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4825)) ([0f85797](https://github.com/Lumieducation/H5P-Nodejs-library/commit/0f8579712fc15f330782851fd50e6f098831da52))
+
 ## [11.0.35](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.34...v11.0.35) (2026-12-28)
 
 ### Bug Fixes
