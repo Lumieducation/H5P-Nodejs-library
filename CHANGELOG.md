@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.43](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.42...v11.0.43) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-webcomponents:** ignore xAPI statements without a local content id ([#4870](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4870)) ([0a06443](https://github.com/Lumieducation/H5P-Nodejs-library/commit/0a064438bf2f09bad9da5245ba006ca3652e432e))
+
 ## [11.0.42](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.41...v11.0.42) (2026-12-28)
 
 ### Bug Fixes
