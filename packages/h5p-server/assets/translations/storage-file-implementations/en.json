@@ -8,6 +8,8 @@
     "error-creating-content": "Could not create content.",
     "error-generating-content-id": "Could not generate id for new content.",
     "error-generating-unique-temporary-filename": "Cannot determine a unique filename for {{name}}",
+    "error-reading-user-data": "Could not read the existing user data.",
+    "error-updating-user-data": "Could not update the user data.",
     "error-updating-metadata": "The additional metadata of the library {{library}} cannot be updated. Error: {{error}}",
     "get-library-metadata-not-installed": "Can't get metadata for library {{libraryName}} because the library has not been installed.",
     "illegal-absolute-filename": "Absolute paths in filenames are not allowed: {{filename}} is illegal",

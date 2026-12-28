@@ -75,6 +75,14 @@ into textboxes are the same as when they last left off.
     - POST {{contentUserDataUrl}}/:contentId/:dataType/:subContentId ->
       `ContentUserDataManager.createOrUpdateContentUserData`
 
+### File storage
+
+A single `FileContentUserDataStorage` instance queues changes to each file.
+Reuse the instance across requests. Separate instances and processes do not
+share this queue. A missing file starts empty. If an existing file cannot be
+read as a JSON array, the save rejects with an `H5pError` and leaves the
+file untouched.
+
 ## Configuration options
 
 - You can customize the URL at which the AJAX calls are available by setting
