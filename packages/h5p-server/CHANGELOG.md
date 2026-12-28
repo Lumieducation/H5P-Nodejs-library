@@ -3,6 +3,16 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.37](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.36...v11.0.37) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-server:** handle missing libraries during metadata reads ([#4841](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4841)) ([03886ef](https://github.com/Lumieducation/H5P-Nodejs-library/commit/03886efc0fb69f69e798b72e4f69e8b2450fae01))
+- **h5p-server:** localize dotted library names and Hub keywords ([#4840](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4840)) ([57137a9](https://github.com/Lumieducation/H5P-Nodejs-library/commit/57137a9d0eb58260b8dc807d2705a3eb316a1a2f))
+- **h5p-server:** preserve cached semantics and language lists ([#4839](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4839)) ([922c1cf](https://github.com/Lumieducation/H5P-Nodejs-library/commit/922c1cf8091dde57eccb46ced504f28f0943fd83))
+- **h5p-server:** refresh the language list when library files change ([#4829](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4829)) ([c6648ba](https://github.com/Lumieducation/H5P-Nodejs-library/commit/c6648bad514a776a82972dc102b71d236b679640))
+- **player:** close the download link and stop logging read-only state ([#4838](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4838)) ([41270a8](https://github.com/Lumieducation/H5P-Nodejs-library/commit/41270a8b919e8fe3028599f14e859f072c3eeddf))
+
 ## [11.0.36](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.35...v11.0.36) (2026-12-28)
 
 ### Bug Fixes

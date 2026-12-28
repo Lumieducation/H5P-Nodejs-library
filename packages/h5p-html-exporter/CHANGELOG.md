@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.37](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.36...v11.0.37) (2026-12-28)
+
+### Bug Fixes
+
+- **h5p-html-exporter:** resolve relative CSS imports with a full base URL ([#4830](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4830)) ([408f8f1](https://github.com/Lumieducation/H5P-Nodejs-library/commit/408f8f17d29376c412e8cb948f6f04d0efec51a4))
+
 ## [11.0.36](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.35...v11.0.36) (2026-12-28)
 
 ### Bug Fixes
