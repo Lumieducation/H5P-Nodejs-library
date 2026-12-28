@@ -493,17 +493,39 @@ export default class HtmlExporter {
                     editor,
                     library
                 );
+                // postcss-import requires absolute paths, even with a custom
+                // loader. Give URL-backed library styles a virtual path and
+                // restore the exact URL prefix only when reading from storage.
+                const libraryUrl =
+                    this.config.baseUrl + this.config.librariesUrl;
+                const libraryRoot =
+                    library && /^https?:\/\//i.test(libraryUrl)
+                        ? `/${LibraryName.toUberName(library)}/`
+                        : undefined;
+                const from = libraryRoot ? libraryRoot + filename : filename;
                 let processedCss: string;
                 const pCss = postCss(
                     // add support for @import statements in CSS
                     postCssImport({
-                        resolve: (importedFile) => {
-                            // Here, we need to return the path of the file that
-                            // is passed to `load`. As we use our own
-                            // `getFileAsText` in `load`, we need to add the
-                            // directory of the file that is importing. That way
-                            // we preserve the origin of the file (core, editor,
-                            // library).
+                        resolve: (importedFile, basedir) => {
+                            if (libraryRoot) {
+                                const resolved = path.posix.resolve(
+                                    basedir,
+                                    importedFile
+                                );
+                                if (
+                                    !resolved.startsWith(libraryRoot) ||
+                                    /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(
+                                        importedFile
+                                    ) ||
+                                    importedFile.includes('\\')
+                                ) {
+                                    throw new Error(
+                                        'Invalid library stylesheet import'
+                                    );
+                                }
+                                return resolved;
+                            }
                             return path.posix.join(
                                 path.dirname(style),
                                 importedFile
@@ -511,7 +533,10 @@ export default class HtmlExporter {
                         },
                         load: async (importedFile) => {
                             const { text: txt } = await this.getFileAsText(
-                                importedFile,
+                                libraryRoot &&
+                                    importedFile.startsWith(libraryRoot)
+                                    ? libraryUrl + importedFile
+                                    : importedFile,
                                 usedFiles
                             );
                             return txt;
@@ -536,15 +561,12 @@ export default class HtmlExporter {
                             ),
                             postCssUrl({
                                 url: this.urlInternalizer(
-                                    // Even though we don't operate on the file
-                                    // but on a file that is imported, we pass
-                                    // in the filename here, as it's only used
-                                    // to determine the file's parent directory.
                                     filename,
                                     library,
                                     editor,
                                     core,
-                                    usedFiles
+                                    usedFiles,
+                                    libraryRoot
                                 )
                             })
                         ]
@@ -586,7 +608,7 @@ export default class HtmlExporter {
                     try {
                         processedCss = (
                             await pCss.process(licenseText + text, {
-                                from: filename
+                                from
                             })
                         )?.css;
                     } catch (error) {
@@ -596,7 +618,7 @@ export default class HtmlExporter {
                             processedCss = (
                                 await pCss.process(licenseText + text, {
                                     parser: postCssSafeParser,
-                                    from: filename
+                                    from
                                 })
                             )?.css;
                         } else {
@@ -889,7 +911,8 @@ export default class HtmlExporter {
      * @param library the library name if the css file is a library file
      * @param editor true if the css file is a editor file
      * @param core true if the css file is a core file
-     * @param asset the object received from the postcss-url plugin call
+     * @param usedFiles tracks resources included in the export
+     * @param libraryRoot virtual root for imports from URL-backed libraries
      */
     private urlInternalizer =
         (
@@ -897,9 +920,10 @@ export default class HtmlExporter {
             library: ILibraryName,
             editor: boolean,
             core: boolean,
-            usedFiles: LibrariesFilesList
+            usedFiles: LibrariesFilesList,
+            libraryRoot?: string
         ) =>
-        async (asset) => {
+        async (asset, dir) => {
             // If a url already is internalized we simply return it
             if (asset.url.startsWith('data:') && asset.url.includes('base64')) {
                 return asset.url;
@@ -907,10 +931,25 @@ export default class HtmlExporter {
             const mimetype = mimetypes.lookup(path.extname(asset.relativePath));
 
             if (library) {
-                const p = path.posix.join(
-                    path.dirname(filename),
-                    asset.relativePath
-                );
+                // An imported stylesheet's assets are relative to its own
+                // directory. Storage paths use forward slashes on all hosts.
+                const p = libraryRoot
+                    ? path.posix.join(
+                          path.posix.relative(libraryRoot, dir.from),
+                          asset.relativePath.replace(/\\/g, '/')
+                      )
+                    : path.posix.join(
+                          path.dirname(filename),
+                          asset.relativePath
+                      );
+                if (
+                    libraryRoot &&
+                    (path.win32.isAbsolute(asset.relativePath) ||
+                        p === '..' ||
+                        p.startsWith('../'))
+                ) {
+                    throw new Error('Invalid library stylesheet asset');
+                }
                 try {
                     usedFiles.addFile(library, p);
                     return `data:${mimetype};base64,${await streamToString(
