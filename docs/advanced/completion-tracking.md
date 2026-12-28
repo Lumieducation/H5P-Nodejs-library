@@ -68,6 +68,14 @@ or use the xAPI capabilities of the {@link
 - POST {{setFinishedUrl}}/ -> {@link
   @lumieducation/h5p-server!ContentUserDataManager.setFinished}
 
+### File storage
+
+A single `FileContentUserDataStorage` instance queues changes to each file.
+Reuse the instance across requests. Separate instances and processes do not
+share this queue. A missing file starts empty. If an existing file cannot be
+read as a JSON array, the save rejects with an `H5pError` and leaves the
+file untouched.
+
 ## Configuration options
 
 - You can customize the URL to which the AJAX calls are made by setting

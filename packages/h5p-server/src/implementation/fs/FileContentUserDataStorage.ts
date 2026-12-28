@@ -1,3 +1,4 @@
+import AsyncLock from 'async-lock';
 import path from 'path';
 import { getAllFiles } from '../../helpers/getAllFiles';
 import { readFile, rm, writeFile } from 'fs/promises';
@@ -10,6 +11,7 @@ import {
     IFinishedUserData,
     IUser
 } from '../../types';
+import H5pError from '../../helpers/H5pError';
 import Logger from '../../helpers/Logger';
 import { checkFilename, sanitizeFilename } from './filenameUtils';
 
@@ -19,6 +21,7 @@ const log = new Logger('FileContentUserDataStorage');
  * Saves user data in JSON files on the disk. It creates one file per content
  * object. There's a separate file for user states and one for the finished data.
  * Each file contains a list of all states or finished data objects.
+ * Mutations of the same file are serialized within this instance only.
  */
 export default class FileContentUserDataStorage implements IContentUserDataStorage {
     constructor(protected directory: string) {
@@ -27,6 +30,8 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             mkdirSync(directory, { recursive: true });
         }
     }
+
+    private readonly fileLock = new AsyncLock();
 
     public async getContentUserData(
         contentId: ContentId,
@@ -112,149 +117,95 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         return result;
     }
 
+    /**
+     * Save a state without overwriting concurrent updates to the same file.
+     * @throws H5pError if the existing file cannot be read as a JSON list.
+     */
     public async createOrUpdateContentUserData(
         userData: IContentUserData
     ): Promise<void> {
         const filename = this.getSafeUserDataFilePath(userData.contentId);
-        let oldData: IContentUserData[];
-        try {
-            oldData = JSON.parse(await readFile(filename, 'utf-8'));
-        } catch (error) {
-            log.debug(
-                'createOrUpdateContentUserData',
-                'Error while reading user data file for contentId',
-                userData.contentId,
-                '(error:',
-                error,
-                '). Seeding with empty list.'
+        await this.fileLock.acquire(path.resolve(filename), async () => {
+            const oldData =
+                await this.readForUpdate<IContentUserData>(filename);
+            const newUserData = oldData.filter(
+                (data) =>
+                    data.contentId !== userData.contentId ||
+                    data.dataType !== userData.dataType ||
+                    data.subContentId !== userData.subContentId ||
+                    data.userId !== userData.userId ||
+                    data.contextId !== userData.contextId
             );
-            oldData = [];
-        }
 
-        // make sure we have only one entry for contentId, dataType,
-        // subContentId, user and contextId
-        const newUserData = oldData.filter(
-            (data) =>
-                data.contentId !== userData.contentId ||
-                data.dataType !== userData.dataType ||
-                data.subContentId !== userData.subContentId ||
-                data.userId !== userData.userId ||
-                data.contextId !== userData.contextId
-        );
-
-        newUserData.push(userData);
-        try {
-            await writeFile(filename, JSON.stringify(newUserData));
-        } catch (error) {
-            log.error(
-                'createOrUpdateContentUserData',
-                'Error while writing user data to file for contentId',
-                userData.contentId,
-                'Error:',
-                error
-            );
-        }
-    }
-
-    public async deleteInvalidatedContentUserData(
-        contentId: string
-    ): Promise<void> {
-        const filename = this.getSafeUserDataFilePath(contentId);
-        let oldData: IContentUserData[];
-        try {
-            oldData = JSON.parse(await readFile(filename, 'utf-8'));
-        } catch (error) {
-            log.debug(
-                'deleteInvalidatedContentUserData',
-                'Error while reading user data file for contentId',
-                contentId,
-                '(error:',
-                error,
-                '). Seeding with empty list.'
-            );
-            oldData = [];
-        }
-
-        // make sure we have only one entry for contentId, dataType, subContentId and user
-        const newUserData = oldData.filter(
-            (data) => data.contentId !== contentId || !data.invalidate
-        );
-
-        try {
-            await writeFile(filename, JSON.stringify(newUserData));
-        } catch (error) {
-            log.error(
-                'deleteInvalidatedContentUserData',
-                'Error while writing user data to file for contentId',
-                contentId,
-                'Error:',
-                error
-            );
-        }
-    }
-
-    public async deleteAllContentUserDataByUser(user: IUser): Promise<void> {
-        const files = await getAllFiles(this.directory);
-        for (const file of files) {
-            if (!file.endsWith('-userdata.json')) {
-                continue;
-            }
-            let data: IContentUserData[];
+            newUserData.push(userData);
             try {
-                data = JSON.parse(await readFile(file, 'utf-8'));
+                await writeFile(filename, JSON.stringify(newUserData));
             } catch (error) {
                 log.error(
-                    'deleteAllContentUserDataByUser',
-                    'Error reading file',
-                    file,
-                    'Error:',
-                    error,
-                    'Data in the corrupt file is not part of the list'
-                );
-            }
-            let newData: IContentUserData[];
-            try {
-                newData = data?.filter((d) => d.userId !== user.id);
-            } catch (error) {
-                log.error(
-                    'deleteAllContentUserDataByUser',
-                    'Error going through data in file',
-                    file,
+                    'createOrUpdateContentUserData',
+                    'Error while writing user data to file for contentId',
+                    userData.contentId,
                     'Error:',
                     error
                 );
             }
-            if (newData) {
-                try {
-                    await writeFile(file, JSON.stringify(newData));
-                } catch (error) {
-                    log.error(
-                        'deleteAllContentUserDataByUser',
-                        'Error writing data to file',
-                        file,
-                        'Error:',
-                        error
-                    );
-                }
+        });
+    }
+
+    /**
+     * Remove invalidated states while preserving concurrent updates.
+     * @throws H5pError if the existing file cannot be read as a JSON list.
+     */
+    public async deleteInvalidatedContentUserData(
+        contentId: string
+    ): Promise<void> {
+        const filename = this.getSafeUserDataFilePath(contentId);
+        await this.fileLock.acquire(path.resolve(filename), async () => {
+            const oldData =
+                await this.readForUpdate<IContentUserData>(filename);
+            const newUserData = oldData.filter(
+                (data) => data.contentId !== contentId || !data.invalidate
+            );
+
+            try {
+                await writeFile(filename, JSON.stringify(newUserData));
+            } catch (error) {
+                log.error(
+                    'deleteInvalidatedContentUserData',
+                    'Error while writing user data to file for contentId',
+                    contentId,
+                    'Error:',
+                    error
+                );
             }
-        }
+        });
+    }
+
+    /**
+     * Remove this user's records from each file in the directory.
+     * @throws H5pError after the scan if any file could not be read.
+     */
+    public async deleteAllContentUserDataByUser(user: IUser): Promise<void> {
+        await this.deleteByUser(user.id, '-userdata.json');
     }
 
     public async deleteAllContentUserDataByContentId(
         contentId: ContentId
     ): Promise<void> {
         const file = this.getSafeUserDataFilePath(contentId);
-        try {
-            await rm(file, { recursive: true, force: true });
-        } catch (error) {
-            log.error(
-                'deleteAllContentUserDataByContentId',
-                'Could not delete file',
-                file,
-                'Error:',
-                error
-            );
-        }
+        await this.fileLock.acquire(path.resolve(file), async () => {
+            try {
+                await rm(file, { recursive: true, force: true });
+            } catch (error) {
+                log.error(
+                    'deleteAllContentUserDataByContentId',
+                    'Could not delete file',
+                    file,
+                    'Error:',
+                    error
+                );
+            }
+        });
     }
 
     public async getContentUserDataByContentIdAndUser(
@@ -291,43 +242,35 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         }
     }
 
+    /**
+     * Save completion data without overwriting other users' scores.
+     * @throws H5pError if the existing file cannot be read as a JSON list.
+     */
     public async createOrUpdateFinishedData(
         finishedData: IFinishedUserData
     ): Promise<void> {
         const filename = this.getSafeFinishedFilePath(finishedData.contentId);
-        let oldData: IFinishedUserData[];
-        try {
-            oldData = JSON.parse(await readFile(filename, 'utf-8'));
-        } catch (error) {
-            log.debug(
-                'createOrUpdateFinishedData',
-                'Error while reading finished file for contentId',
-                finishedData.contentId,
-                '(error:',
-                error,
-                '). Seeding with empty list.'
+        await this.fileLock.acquire(path.resolve(filename), async () => {
+            const oldData =
+                await this.readForUpdate<IFinishedUserData>(filename);
+            const newData = oldData.filter(
+                (data) => data.userId !== finishedData.userId
             );
-            oldData = [];
-        }
 
-        // make sure we have only one entry for user
-        const newData = oldData.filter(
-            (data) => data.userId !== finishedData.userId
-        );
+            newData.push(finishedData);
 
-        newData.push(finishedData);
-
-        try {
-            await writeFile(filename, JSON.stringify(newData));
-        } catch (error) {
-            log.error(
-                'createOrUpdateFinishedData',
-                'Error while writing finished data to file for contentId',
-                finishedData.contentId,
-                'Error:',
-                error
-            );
-        }
+            try {
+                await writeFile(filename, JSON.stringify(newData));
+            } catch (error) {
+                log.error(
+                    'createOrUpdateFinishedData',
+                    'Error while writing finished data to file for contentId',
+                    finishedData.contentId,
+                    'Error:',
+                    error
+                );
+            }
+        });
     }
 
     public async getFinishedDataByContentId(
@@ -401,63 +344,78 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         contentId: string
     ): Promise<void> {
         const file = this.getSafeFinishedFilePath(contentId);
-        try {
-            await rm(file, { recursive: true, force: true });
-        } catch (error) {
-            log.error(
-                'deleteFinishedDataByContentId',
-                'Could not delete file',
-                file,
-                'Error:',
-                error
-            );
-        }
-    }
-
-    public async deleteFinishedDataByUser(user: IUser): Promise<void> {
-        const files = await getAllFiles(this.directory);
-        for (const file of files) {
-            if (!file.endsWith('-finished.json')) {
-                continue;
-            }
-            let data: IFinishedUserData[];
+        await this.fileLock.acquire(path.resolve(file), async () => {
             try {
-                data = JSON.parse(await readFile(file, 'utf-8'));
+                await rm(file, { recursive: true, force: true });
             } catch (error) {
                 log.error(
-                    'deleteFinishedDataByUser',
-                    'Error reading file',
-                    file,
-                    'Error:',
-                    error,
-                    'Data in the corrupt file is not part of the list'
-                );
-            }
-            let newData: IFinishedUserData[];
-            try {
-                newData = data?.filter((d) => d.userId !== user.id);
-            } catch (error) {
-                log.error(
-                    'deleteFinishedDataByUser',
-                    'Error going through data in file',
+                    'deleteFinishedDataByContentId',
+                    'Could not delete file',
                     file,
                     'Error:',
                     error
                 );
             }
-            if (newData) {
-                try {
-                    await writeFile(file, JSON.stringify(newData));
-                } catch (error) {
-                    log.error(
-                        'deleteFinishedDataByUser',
-                        'Error writing data to file',
-                        file,
-                        'Error:',
-                        error
-                    );
-                }
+        });
+    }
+
+    /**
+     * Remove this user's records from each file in the directory.
+     * @throws H5pError after the scan if any file could not be read.
+     */
+    public async deleteFinishedDataByUser(user: IUser): Promise<void> {
+        await this.deleteByUser(user.id, '-finished.json');
+    }
+
+    private async readForUpdate<T>(file: string): Promise<T[]> {
+        try {
+            const data: unknown = JSON.parse(await readFile(file, 'utf8'));
+            if (Array.isArray(data)) {
+                return data;
             }
+        } catch (error) {
+            if (error?.code === 'ENOENT') {
+                return [];
+            }
+        }
+        // Neither the path nor JSON parser input belongs in the response.
+        throw new H5pError(
+            'storage-file-implementations:error-reading-user-data'
+        );
+    }
+
+    private async deleteByUser(userId: string, suffix: string): Promise<void> {
+        const files = await getAllFiles(this.directory);
+        let failure: unknown;
+        for (const file of files) {
+            if (!file.endsWith(suffix)) {
+                continue;
+            }
+            try {
+                // Scan one file at a time to bound file descriptors.
+                // eslint-disable-next-line no-await-in-loop
+                await this.fileLock.acquire(path.resolve(file), async () => {
+                    const records = await this.readForUpdate<
+                        IContentUserData | IFinishedUserData
+                    >(file);
+                    const remaining = records.filter(
+                        (data) => data.userId !== userId
+                    );
+                    if (remaining.length !== records.length) {
+                        try {
+                            await writeFile(file, JSON.stringify(remaining));
+                        } catch (error) {
+                            log.error('Failed to write user data', error?.code);
+                        }
+                    }
+                });
+            } catch (error) {
+                // Continue erasing the other files before reporting failure.
+                failure = error;
+            }
+        }
+        if (failure) {
+            throw failure;
         }
     }
 
