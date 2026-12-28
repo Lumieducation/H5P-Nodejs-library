@@ -1,4 +1,5 @@
 import { expect, FrameLocator, Locator, Page } from '@playwright/test';
+import fillRichText from './fillRichText';
 
 /**
  * The `/h5p/new` and `/h5p/edit/:contentId` editor pages.
@@ -186,38 +187,14 @@ export default class EditorPage {
     }
 
     /**
-     * Fills a CKEditor-backed rich text field. `fieldSelector` must resolve
-     * to the `.ckeditor` contenteditable element itself (not a wrapper).
-     *
-     * That element is only a stand-in: focusing it makes the H5P editor
-     * create a CKEditor instance, which hides the element and puts its own
-     * editable next to it. This happens asynchronously (and on its own in
-     * element sub-forms, see `waitForElementFormFocus()`), so filling the
-     * stand-in directly races against it. The text is therefore typed into
-     * CKEditor's editable once that has taken over.
-     *
-     * Do not click the element before filling it - CKEditor shows an
-     * "important description" helper overlay on click that can cover the
-     * element and make it fail Playwright's actionability check.
+     * Replaces the value of a CKEditor-backed rich text field, see
+     * `./fillRichText.ts`.
      */
     public async fillRichText(
         fieldSelector: string,
         text: string
     ): Promise<void> {
-        const standIn = this.frame.locator(fieldSelector);
-        const editable = standIn
-            .locator(
-                'xpath=following-sibling::div[contains(@class, "ck-editor")]'
-            )
-            .locator('.ck-editor__editable');
-        await standIn.or(editable).filter({ visible: true }).waitFor();
-        if (await standIn.isVisible()) {
-            await standIn.focus();
-            // CKEditor focuses its editable as the last step of its setup
-            await expect(editable).toBeFocused();
-        }
-        await editable.fill(text);
-        await expect(editable).toHaveText(text);
+        await fillRichText(this.frame.locator(fieldSelector), text);
     }
 
     /**

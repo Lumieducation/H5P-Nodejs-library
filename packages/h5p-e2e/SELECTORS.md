@@ -36,12 +36,15 @@ produce were used).
   outer page's `<form id="h5p-content-form">` (see
   `packages/h5p-server/src/renderers/default.ts`), not inside
   `.h5p-editor-iframe`.
-- **Rich text fields are `contenteditable` divs, not CKEditor iframes.** This
-  editor build inlines CKEditor into a `.ckeditor` `contenteditable` element
-  rather than nesting another iframe. Playwright's `.fill()` works on them
-  directly. Do **not** `.click()` them first - clicking reveals an
-  "important description" helper overlay that can make the element fail
-  Playwright's actionability check on the following `.fill()` call.
+- **Rich text fields are `contenteditable` divs, not CKEditor iframes.**
+  There is no nested iframe, but the `.ckeditor` element is only a stand-in:
+  focusing it makes the editor create a CKEditor instance, which hides the
+  element and puts its own editable next to it. Calling `.fill()` on the
+  stand-in races against that (e.g. the text ends up in front of the old
+  value). Use `test/pages/fillRichText.ts`, which the page objects'
+  `fillRichText()` methods call. Do **not** `.click()` the field first -
+  clicking reveals an "important description" helper overlay that can make
+  the element fail Playwright's actionability check.
 - **Field selectors use `field-name-<semantics field name>`, not IDs.** Every
   field gets a `field-<name>-<sequence number>` id (e.g. `field-text-16`)
   where the numeric suffix is a global counter and not stable between runs.
