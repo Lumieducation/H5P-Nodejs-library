@@ -78,9 +78,10 @@ share this queue. A missing file starts empty. If an existing file cannot be
 read as a JSON array, the save rejects with an `H5pError` and leaves the
 file untouched.
 
-Completion files use the same [temporary file and rename procedure](user-content-state.md#file-storage)
-as user states. The directory must allow file creation and replacement.
-If a write fails, the previous scores stay intact.
+Completion files are updated in place by default. Pass `{ atomicWrites: true }`
+as the second constructor argument to keep the previous scores intact if a
+write fails. This uses the same [temporary file and rename procedure](user-content-state.md#file-storage)
+as user states and requires a directory that allows file creation and replacement.
 
 `deleteFinishedDataByContentId` succeeds if the file is already absent.
 If removal fails, the storage method rejects with an `H5pError`.

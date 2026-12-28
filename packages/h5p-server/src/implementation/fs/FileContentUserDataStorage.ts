@@ -70,21 +70,6 @@ async function replaceUserDataFile(filename: string, json: string) {
     }
 }
 
-async function writeUserDataFile(
-    filename: string,
-    data: (IContentUserData | IFinishedUserData)[]
-): Promise<void> {
-    try {
-        await replaceUserDataFile(filename, JSON.stringify(data));
-    } catch (error) {
-        // Express may send the message of an ordinary Error to the client.
-        log.error('Failed to write user data', error?.code);
-        throw new H5pError(
-            'storage-file-implementations:user-data-write-failed'
-        );
-    }
-}
-
 /**
  * Saves user data in JSON files on the disk. It creates one file per content
  * object. There's a separate file for user states and one for the finished data.
@@ -92,13 +77,23 @@ async function writeUserDataFile(
  * Mutations of the same file are serialized within this instance only.
  */
 export default class FileContentUserDataStorage implements IContentUserDataStorage {
-    constructor(protected directory: string) {
+    /**
+     * @param directory Directory for user state and completion files.
+     * @param options Set `atomicWrites` to true to replace files by rename.
+     * This requires a writable directory. Defaults to writing in place.
+     */
+    constructor(
+        protected directory: string,
+        options: { atomicWrites?: boolean } = {}
+    ) {
+        this.atomicWrites = options.atomicWrites === true;
         if (!existsSync(directory)) {
             log.debug('Creating directory', directory);
             mkdirSync(directory, { recursive: true });
         }
     }
 
+    private readonly atomicWrites: boolean;
     private readonly fileLock = new AsyncLock();
 
     public async getContentUserData(
@@ -206,7 +201,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             );
 
             newUserData.push(userData);
-            await writeUserDataFile(filename, newUserData);
+            await this.writeUserDataFile(filename, newUserData);
         });
     }
 
@@ -228,7 +223,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                 return;
             }
 
-            await writeUserDataFile(filename, newUserData);
+            await this.writeUserDataFile(filename, newUserData);
         });
     }
 
@@ -303,7 +298,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
 
             newData.push(finishedData);
 
-            await writeUserDataFile(filename, newData);
+            await this.writeUserDataFile(filename, newData);
         });
     }
 
@@ -428,6 +423,26 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         );
     }
 
+    private async writeUserDataFile(
+        filename: string,
+        data: (IContentUserData | IFinishedUserData)[]
+    ): Promise<void> {
+        try {
+            const json = JSON.stringify(data);
+            if (this.atomicWrites) {
+                await replaceUserDataFile(filename, json);
+            } else {
+                await writeFile(filename, json);
+            }
+        } catch (error) {
+            // Express may send the message of an ordinary Error to the client.
+            log.error('Failed to write user data', error?.code);
+            throw new H5pError(
+                'storage-file-implementations:user-data-write-failed'
+            );
+        }
+    }
+
     private async deleteByUser(userId: string, suffix: string): Promise<void> {
         const files = await getAllFiles(this.directory);
         let failure: unknown;
@@ -446,7 +461,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                         (data) => data.userId !== userId
                     );
                     if (remaining.length !== records.length) {
-                        await writeUserDataFile(file, remaining);
+                        await this.writeUserDataFile(file, remaining);
                     }
                 });
             } catch (error) {

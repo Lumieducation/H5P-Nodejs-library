@@ -41,6 +41,7 @@ describe('FileContentUserDataStorage write failures', () => {
     let fs: typeof import('fs/promises');
     let directory: DirectoryResult;
     let storage: FileContentUserDataStorage;
+    let atomic: FileContentUserDataStorage;
 
     beforeAll(async () => {
         fs = await vi.importActual('fs/promises');
@@ -49,6 +50,9 @@ describe('FileContentUserDataStorage write failures', () => {
     beforeEach(async () => {
         directory = await dir({ unsafeCleanup: true });
         storage = new FileContentUserDataStorage(directory.path);
+        atomic = new FileContentUserDataStorage(directory.path, {
+            atomicWrites: true
+        });
         await storage.createOrUpdateContentUserData(state);
         await storage.createOrUpdateFinishedData(finished);
     });
@@ -64,6 +68,44 @@ describe('FileContentUserDataStorage write failures', () => {
         replacements: {}
     };
 
+    it.skipIf(process.platform === 'win32')(
+        'updates an existing file in a read-only directory by default',
+        async () => {
+            const file = join(directory.path, '1-userdata.json');
+            const before = await stat(file);
+            const next = { ...state, userState: 'new' };
+            await chmod(directory.path, 0o500);
+            try {
+                await storage.createOrUpdateContentUserData(next);
+                expect((await stat(file)).ino).toBe(before.ino);
+                expect(await storage.getContentUserDataByUser(user)).toEqual([
+                    next
+                ]);
+            } finally {
+                await chmod(directory.path, 0o700);
+            }
+        }
+    );
+
+    it('preserves damaged data even when atomic writes are enabled', async () => {
+        const file = join(directory.path, '1-userdata.json');
+        await fs.writeFile(file, '[');
+        await expect(
+            atomic.createOrUpdateContentUserData(state)
+        ).rejects.toMatchObject({
+            errorId: 'storage-file-implementations:error-reading-user-data'
+        });
+        expect(await readFile(file, 'utf8')).toBe('[');
+    });
+
+    it('uses atomic writes when erasing a user from a file', async () => {
+        vi.mocked(rename).mockRejectedValueOnce(new Error(directory.path));
+        await expect(
+            atomic.deleteFinishedDataByUser(user)
+        ).rejects.toMatchObject(writeError);
+        expect(await storage.getFinishedDataByUser(user)).toEqual([finished]);
+    });
+
     it('keeps the previous state visible during and after a partial write', async () => {
         const before = await readdir(directory.path);
         let visible: unknown;
@@ -75,14 +117,14 @@ describe('FileContentUserDataStorage write failures', () => {
 
         const next = { ...state, userState: 'new' };
         await expect(
-            storage.createOrUpdateContentUserData(next)
+            atomic.createOrUpdateContentUserData(next)
         ).rejects.toMatchObject(writeError);
         expect(visible).toEqual([state]);
         expect(open).toHaveBeenLastCalledWith(expect.any(String), 'wx', 0o600);
         expect(await storage.getContentUserDataByUser(user)).toEqual([state]);
         expect(await readdir(directory.path)).toEqual(before);
 
-        await storage.createOrUpdateContentUserData(next);
+        await atomic.createOrUpdateContentUserData(next);
         expect(await storage.getContentUserDataByUser(user)).toEqual([next]);
     });
 
@@ -94,10 +136,10 @@ describe('FileContentUserDataStorage write failures', () => {
             throw new Error('interrupted');
         });
         await expect(
-            storage.createOrUpdateFinishedData(first)
+            atomic.createOrUpdateFinishedData(first)
         ).rejects.toMatchObject(writeError);
         expect(await readdir(directory.path)).toEqual(before);
-        await storage.createOrUpdateFinishedData(first);
+        await atomic.createOrUpdateFinishedData(first);
         expect(await storage.getFinishedDataByContentId('2')).toEqual([first]);
     });
 
@@ -106,14 +148,14 @@ describe('FileContentUserDataStorage write failures', () => {
         vi.mocked(rename).mockRejectedValueOnce(new Error(directory.path));
         const next = { ...finished, score: 8 };
         await expect(
-            storage.createOrUpdateFinishedData(next)
+            atomic.createOrUpdateFinishedData(next)
         ).rejects.toMatchObject({
             ...writeError,
             message: expect.not.stringContaining(directory.path)
         });
         expect(await storage.getFinishedDataByUser(user)).toEqual([finished]);
         expect(await readdir(directory.path)).toEqual(before);
-        await storage.createOrUpdateFinishedData(next);
+        await atomic.createOrUpdateFinishedData(next);
         expect(await storage.getFinishedDataByUser(user)).toEqual([next]);
     });
 
@@ -123,7 +165,7 @@ describe('FileContentUserDataStorage write failures', () => {
             return fs.open(file, flags, mode);
         });
         await expect(
-            storage.createOrUpdateContentUserData(state)
+            atomic.createOrUpdateContentUserData(state)
         ).rejects.toMatchObject(writeError);
         const [file] = vi.mocked(open).mock.lastCall;
         expect(await readFile(file, 'utf8')).toBe('keep');
@@ -142,7 +184,7 @@ describe('FileContentUserDataStorage write failures', () => {
             vi.mocked(check).mockRejectedValueOnce(denied);
             vi.mocked(open).mockClear();
             await expect(
-                storage.deleteInvalidatedContentUserData('1')
+                atomic.deleteInvalidatedContentUserData('1')
             ).rejects.toMatchObject(writeError);
             expect(open).not.toHaveBeenCalled();
             expect(await storage.getContentUserDataByUser(user)).toEqual([
@@ -163,7 +205,7 @@ describe('FileContentUserDataStorage write failures', () => {
             return handle;
         });
         await expect(
-            storage.deleteInvalidatedContentUserData('1')
+            atomic.deleteInvalidatedContentUserData('1')
         ).rejects.toMatchObject(writeError);
         expect(chown).toHaveBeenCalledWith(previous.uid, previous.gid);
         expect(await readdir(directory.path)).toEqual(before);
@@ -179,7 +221,7 @@ describe('FileContentUserDataStorage write failures', () => {
             await symlink(target, file);
             await chmod(target, 0o640);
             const next = { ...state, userState: 'new' };
-            await storage.createOrUpdateContentUserData(next);
+            await atomic.createOrUpdateContentUserData(next);
             expect((await stat(target)).mode & 0o777).toBe(0o640);
             expect(JSON.parse(await readFile(target, 'utf8'))).toEqual([next]);
             expect(await storage.getContentUserDataByUser(user)).toEqual([

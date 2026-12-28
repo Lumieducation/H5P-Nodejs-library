@@ -83,16 +83,26 @@ share this queue. A missing file starts empty. If an existing file cannot be
 read as a JSON array, the save rejects with an `H5pError` and leaves the
 file untouched.
 
-Writes use a temporary file in the same directory and rename it into place
-after closing it. Readers see the previous or the complete new state. The
-storage directory must allow file creation and replacement. Existing files
-keep their POSIX owner, group and access bits. Use a private directory with
-ordinary files, as replacement creates a new inode and does not copy custom
-ACLs or update hard links.
+By default, the storage updates files in place. This works with hard links
+and writable files in read-only directories. An interrupted write can leave
+a partial JSON file. To enable atomic updates for state and completion files,
+pass a second argument to the constructor.
 
-If a write fails, the previous file stays intact. A process crash can leave a
-`.h5p-*.tmp` file containing user data. The storage ignores these files.
-Remove abandoned files only when no writers are running.
+```typescript
+new fsImplementations.FileContentUserDataStorage(directory, { atomicWrites: true });
+```
+
+With this option, the storage writes a temporary file in the same directory,
+closes it and renames it into place. Readers see the previous or the complete
+new state. If a write fails before the rename, the previous file stays intact.
+This does not guarantee durability after a power loss.
+
+Use a private directory that allows file creation and replacement and a file
+system that supports atomic rename. Existing files keep their POSIX owner,
+group and access bits. Replacement creates a new inode and does not copy
+custom ACLs or update hard links. A process crash can leave a `.h5p-*.tmp`
+file containing user data. The storage ignores these files. Remove abandoned
+files only when no writers are running.
 
 `deleteAllContentUserDataByContentId` succeeds if the file is already absent.
 If removal fails, the storage method rejects with an `H5pError`.
