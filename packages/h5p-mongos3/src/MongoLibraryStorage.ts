@@ -26,6 +26,16 @@ import libraryFileStream from './libraryFileStream';
 
 const log = new Logger('MongoLibraryStorage');
 
+function missingLibraryFile(library: ILibraryName, filename: string) {
+    const ubername = LibraryName.toUberName(library);
+    // The server translation uses library. Keep ubername for custom messages.
+    return new H5pError(
+        'library-file-missing',
+        { ubername, filename, library: ubername },
+        404
+    );
+}
+
 export default class MongoLibraryStorage implements ILibraryStorage {
     /**
      * @param mongodb a MongoDB collection (read- and writable)
@@ -480,11 +490,7 @@ export default class MongoLibraryStorage implements ILibraryStorage {
             );
         }
         if (!fileStats) {
-            throw new H5pError(
-                'library-file-missing',
-                { ubername: LibraryName.toUberName(library), filename: file },
-                404
-            );
+            throw missingLibraryFile(library, file);
         }
         return {
             size: fileStats.files[0].size,
@@ -538,14 +544,7 @@ export default class MongoLibraryStorage implements ILibraryStorage {
                 );
                 return libraryFileStream(Buffer.from(metadata));
             }
-            throw new H5pError(
-                'library-file-missing',
-                {
-                    ubername: LibraryName.toUberName(library),
-                    filename: file
-                },
-                404
-            );
+            throw missingLibraryFile(library, file);
         } else {
             // A BSON Binary backing buffer can have spare capacity. The
             // driver can also return a Buffer when promoteBuffers is set.

@@ -61,6 +61,11 @@ use whatever translation library you want as long as you make sure to pass a
 valid `translationCallback` to {@link @lumieducation/h5p-server!H5PEditor | H5PEditor } (case
 3, 5 and 6) and add the required `t(...)` function to `req` (case 4).
 
+When translating `library-file-missing`, use `{{filename}}` for the relative
+path and `{{library}}` for the versioned library name (for example,
+`H5P.Example-2.3`). `MongoLibraryStorage` also provides the same name as
+`{{ubername}}` for existing custom translations.
+
 In the `hub` and `library-metadata` namespaces, replace every dot in a
 library's machine name with an underscore. For example, the Hub title for
 `Example.Quiz.Choice` uses `hub:Example_Quiz_Choice.title`. Hub keyword keys
