@@ -23,7 +23,7 @@ export class H5PPlayerComponent extends HTMLElement {
     }
 
     set contentId(contentId: string) {
-        this.setAttribute('content-id', contentId);
+        this.setOrRemoveAttribute('content-id', contentId);
     }
 
     get contextId(): string {
@@ -31,7 +31,7 @@ export class H5PPlayerComponent extends HTMLElement {
     }
 
     set contextId(contextId: string) {
-        this.setAttribute('context-id', contextId);
+        this.setOrRemoveAttribute('context-id', contextId);
     }
 
     get asUserId(): string {
@@ -39,7 +39,7 @@ export class H5PPlayerComponent extends HTMLElement {
     }
 
     set asUserId(asUserId: string) {
-        this.setAttribute('as-user-id', asUserId);
+        this.setOrRemoveAttribute('as-user-id', asUserId);
     }
 
     get readOnlyState(): string {
@@ -47,7 +47,7 @@ export class H5PPlayerComponent extends HTMLElement {
     }
 
     set readOnlyState(readOnlyState: string) {
-        this.setAttribute('read-only-state', readOnlyState);
+        this.setOrRemoveAttribute('read-only-state', readOnlyState);
     }
 
     /**
@@ -410,6 +410,21 @@ export class H5PPlayerComponent extends HTMLElement {
             }
         }
     };
+
+    /**
+     * Sets an attribute or removes it if there is no value, as setAttribute
+     * would turn undefined and null into text.
+     */
+    private setOrRemoveAttribute(
+        name: string,
+        value: string | null | undefined
+    ): void {
+        if (value === undefined || value === null) {
+            this.removeAttribute(name);
+        } else {
+            this.setAttribute(name, value);
+        }
+    }
 
     private onxAPI = (event: IxAPIEvent): void => {
         const contentId =

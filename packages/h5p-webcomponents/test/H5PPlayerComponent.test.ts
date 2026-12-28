@@ -109,4 +109,50 @@ describe('H5PPlayerComponent', () => {
             ).toEqual(contentId);
         }
     );
+
+    it.each([
+        ['contentId', 'content-id'],
+        ['contextId', 'context-id'],
+        ['asUserId', 'as-user-id'],
+        ['readOnlyState', 'read-only-state']
+    ] as const)(
+        'removes the attribute if %s is set to undefined or null',
+        (property, attribute) => {
+            const player = document.createElement(
+                'h5p-player'
+            ) as H5PPlayerComponent;
+            for (const empty of [undefined, null]) {
+                player[property] = 'true';
+                expect(player.getAttribute(attribute)).toEqual('true');
+                player[property] = empty;
+                expect(player.hasAttribute(attribute)).toBe(false);
+            }
+        }
+    );
+
+    it('passes no value to the callback if a property is set to undefined', async () => {
+        const player = document.createElement(
+            'h5p-player'
+        ) as H5PPlayerComponent;
+        document.body.appendChild(player);
+        player.contentId = '123';
+        player.contextId = 'context';
+        player.asUserId = 'user';
+        const callback = vi.fn(async () => {
+            throw new Error('not needed in this test');
+        });
+        player.loadContentCallback = callback;
+        expect(callback).toHaveBeenLastCalledWith(
+            '123',
+            'context',
+            'user',
+            false
+        );
+
+        player.contextId = undefined;
+        expect(callback).toHaveBeenLastCalledWith('123', null, 'user', false);
+
+        player.asUserId = undefined;
+        expect(callback).toHaveBeenLastCalledWith('123', null, null, false);
+    });
 });
