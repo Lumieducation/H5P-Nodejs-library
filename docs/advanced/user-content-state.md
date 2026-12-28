@@ -40,6 +40,13 @@ into textboxes are the same as when they last left off.
 - Not all content types implement it.
 - Not all content types fully restore the state (e.g. they don't restore if the
   user has already pressed "checked").
+- `H5P.deleteUserData` sends `data=0` in a form POST. Saving the number zero
+  with `H5P.setUserData` produces the same field. The `preload` and `invalidate`
+  flags can also match. The Express router stores the string `"0"`, so a
+  subsequent GET returns `"0"` where a missing record would return `false`.
+  If your application needs to remove a single state, require a separate,
+  authorized deletion signal. Inferring deletion from zero can erase valid
+  learner data.
 
 ## Enabling user state
 

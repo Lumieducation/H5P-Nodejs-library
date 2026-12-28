@@ -2451,7 +2451,9 @@ export interface IPostUserFinishedData {
 
 export interface IPostContentUserData {
     /**
-     * The actual data. 0 if the data should be deleted.
+     * The state to save. Form encoding sends both a serialized zero and
+     * the H5P client's deletion marker as `data=0`. The Express router
+     * stores this value because the request cannot distinguish the two.
      */
     data: any | 0;
     /**

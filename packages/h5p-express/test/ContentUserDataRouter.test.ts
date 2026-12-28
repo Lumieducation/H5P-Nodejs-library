@@ -124,6 +124,38 @@ describe('ContentUserData endpoint adapter', () => {
         }
     );
 
+    // setUserData serializes zero as JSON. deleteUserData sends a numeric
+    // zero. Both arrive as data=0 after form encoding.
+    it.each([
+        { data: JSON.stringify(0), flag: 0 },
+        { data: 0, flag: 0 },
+        { data: JSON.stringify(0), flag: 1 },
+        { data: 0, flag: 1 }
+    ])(
+        'preserves form-encoded $data with preload and invalidate set to $flag',
+        async ({ data, flag }) => {
+            const manager = new H5P.ContentUserDataManager(
+                new H5P.fsImplementations.FileContentUserDataStorage(tempDir),
+                new H5P.LaissezFairePermissionSystem()
+            );
+            app.use(
+                '/stored',
+                ContentUserDataExpressRouter(manager, h5pEditor.config)
+            );
+            const url = '/stored/1/state/0';
+            const client = supertest(app);
+            await client.get(url).expect(200, { success: true, data: false });
+
+            await client.post(url).type('form').send({ data: '1' }).expect(200);
+            await client
+                .post(url)
+                .type('form')
+                .send({ data, preload: flag, invalidate: flag })
+                .expect(200);
+            await client.get(url).expect(200, { success: true, data: '0' });
+        }
+    );
+
     it.each([
         { interval: 30, status: 200 },
         { interval: false, status: 403 }
