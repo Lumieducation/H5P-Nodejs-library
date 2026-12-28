@@ -3,7 +3,7 @@ import { mkdir, readdir, readFile, rename, stat, writeFile } from 'fs/promises';
 import * as path from 'path';
 import promisepipe from 'promisepipe';
 import { BufferWritableMock } from 'stream-mock';
-import { withDir } from 'tmp-promise';
+import { dir, withDir } from 'tmp-promise';
 import yazl from 'yazl';
 
 import AggregateH5pError from '../src/helpers/AggregateH5pError';
@@ -62,6 +62,104 @@ async function zipDirectory(
 }
 
 describe('package importer', () => {
+    describe('library directory without a version', () => {
+        async function extract() {
+            const { path: root, cleanup } = await dir({ unsafeCleanup: true });
+            onTestFinished(() => cleanup());
+            const source = path.join(root, 'package');
+            await PackageImporter.extractPackage(
+                path.resolve('test/data/validator/valid2.h5p'),
+                source,
+                {
+                    includeContent: true,
+                    includeLibraries: true,
+                    includeMetadata: true
+                }
+            );
+            const library = path.join(source, 'H5P.GreetingCard');
+            await rename(path.join(source, 'H5P.GreetingCard-1.0'), library);
+            const { h5pEditor, libraryStorage } = createH5PEditor(root);
+            return {
+                library,
+                libraryStorage,
+                async upload() {
+                    const archive = path.join(root, 'upload.h5p');
+                    await zipDirectory(source, archive);
+                    return h5pEditor.uploadPackage(archive, new User());
+                }
+            };
+        }
+
+        it('installs the preloaded JavaScript and CSS under the declared version', async () => {
+            const { library, libraryStorage, upload } = await extract();
+            const { installedLibraries, metadata } = await upload();
+            expect(metadata.mainLibrary).toBe('H5P.GreetingCard');
+            const version = {
+                machineName: 'H5P.GreetingCard',
+                majorVersion: 1,
+                minorVersion: 0
+            };
+            expect(installedLibraries).toMatchObject([
+                { type: 'new', newVersion: version }
+            ]);
+            const verifyFile = async (file: string) => {
+                const original = await readFile(
+                    path.join(library, file),
+                    'utf8'
+                );
+                await expect(
+                    libraryStorage.getFileAsString(version, file)
+                ).resolves.toEqual(original);
+            };
+            await verifyFile('greetingcard.js');
+            await verifyFile('greetingcard.css');
+        });
+
+        it.each([
+            ['greetingcard.js', 'other.js'],
+            ['greetingcard.css', 'GreetingCard.css']
+        ])(
+            'reports a missing %s with the library version',
+            async (file, replacement) => {
+                const { library, upload } = await extract();
+                await rename(
+                    path.join(library, file),
+                    path.join(library, replacement)
+                );
+                await expect(upload()).rejects.toMatchObject({
+                    message: `package-validation-failed:library-file-missing (filename: ${file}, library: H5P.GreetingCard-1.0)`
+                });
+            }
+        );
+
+        it('rejects malformed translations before installing the library', async () => {
+            const { library, upload, libraryStorage } = await extract();
+            await writeFile(path.join(library, 'language/fr.json'), '{');
+            await expect(upload()).rejects.toThrow(
+                'invalid-language-file-json'
+            );
+            await expect(
+                libraryStorage.getInstalledLibraryNames()
+            ).resolves.toEqual([]);
+        });
+
+        it('retains the versioned check when both directory forms are present', async () => {
+            const { library, upload } = await extract();
+            const duplicate = `${library}-1.0`;
+            await mkdir(duplicate);
+            const manifest = JSON.parse(
+                await readFile(path.join(library, 'library.json'), 'utf8')
+            );
+            delete manifest.preloadedJs;
+            delete manifest.preloadedCss;
+            await writeFile(
+                path.join(duplicate, 'library.json'),
+                JSON.stringify(manifest)
+            );
+            await expect(upload()).rejects.toThrow('library-file-missing');
+        });
+    });
+
     it('stages packaged media when sanitization removes a directory name', async () => {
         await withDir(
             async ({ path: root }) => {

@@ -399,19 +399,21 @@ export default class PackageValidator {
      * Factory for a rule that makes sure that a certain file must exist. Does
      * NOT throw errors but appends them to the error object.
      * @param filename The filename that must exist among the zip entries (path,
-     * not case-sensitive)
+     * case-insensitive by default)
      * @param errorId The error message that is used if the file does not exist
      * @param throwOnError (optional) If true, the rule will throw an error if
      * the file does not exist.
      * @param errorReplacements (optional) The replacement variables to pass to
      * the error.
+     * @param exactMatch Require the exact spelling used by storage.
      * @returns the rule
      */
     private fileMustExist(
         filename: string,
         errorId: string,
         throwOnError: boolean = false,
-        errorReplacements: { [key: string]: string | string[] } = {}
+        errorReplacements: { [key: string]: string | string[] } = {},
+        exactMatch = false
     ): (
         filenames: string[],
         pathPrefix: string,
@@ -423,12 +425,14 @@ export default class PackageValidator {
             error: AggregateH5pError
         ) => {
             log.debug(`checking if file ${filename} exists`);
-            if (
-                !filenames.find(
-                    (e) =>
-                        e.toLocaleLowerCase() === filename.toLocaleLowerCase()
-                )
-            ) {
+            const exists = exactMatch
+                ? filenames.includes(filename)
+                : filenames.some(
+                      (entry) =>
+                          entry.toLocaleLowerCase() ===
+                          filename.toLocaleLowerCase()
+                  );
+            if (!exists) {
                 log.error(`file ${filename} does not exist`);
                 error.addError(new H5pError(errorId, errorReplacements));
                 if (throwOnError) {
@@ -853,7 +857,15 @@ export default class PackageValidator {
      * @returns the unchanged data passed to the rule
      */
     private libraryLanguageFilesMustBeValid = async (
-        { filenames, jsonData }: { jsonData: any; filenames: string[] },
+        {
+            filenames,
+            jsonData,
+            directoryName
+        }: {
+            jsonData: ILibraryMetadata;
+            filenames: string[];
+            directoryName: string;
+        },
         pathPrefix: string,
         error: AggregateH5pError
     ): Promise<{ jsonData: any; filenames: string[] }> => {
@@ -861,7 +873,7 @@ export default class PackageValidator {
             `checking if language files in library ${jsonData.machineName}-${jsonData.majorVersion}.${jsonData.minorVersion} have the correct naming schema and are valid JSON`
         );
         const uberName = `${jsonData.machineName}-${jsonData.majorVersion}.${jsonData.minorVersion}`;
-        const languagePath = path.posix.join(uberName, 'language/');
+        const languagePath = path.posix.join(directoryName, 'language/');
         for (const languageFile of filenames.filter((f) =>
             f.startsWith(languagePath)
         )) {
@@ -973,53 +985,53 @@ export default class PackageValidator {
         };
 
     /**
-     * Checks if all JavaScript and CSS file references in the preloaded section
-     * of the library metadata are present in the package.
-     * @param filenames zip entries in the package
-     * @param jsonData data of the library.json file.
-     * @param error The error object to use
-     * @returns {Promise<{filenames: string[], jsonData: any}>} the unchanged
-     * data passed to the rule
+     * Checks preloaded assets and passes their directory to the language rule.
+     * @param directoryName The actual directory containing library.json
      */
-    private libraryPreloadedFilesMustExist = async (
-        { filenames, jsonData }: { jsonData: any; filenames: string[] },
-        pathPrefix: string,
-        error: AggregateH5pError
-    ): Promise<{ jsonData: any; filenames: string[] }> => {
-        log.debug(
-            `checking if all js and css file references in the preloaded section of the library metadata are present in package`
-        );
-        const uberName = `${jsonData.machineName}-${jsonData.majorVersion}.${jsonData.minorVersion}`;
-        // check if all JavaScript files that must be preloaded are part of the
-        // package
-        if (jsonData.preloadedJs) {
+    private libraryPreloadedFilesMustExist =
+        (directoryName: string) =>
+        async (
+            {
+                filenames,
+                jsonData
+            }: { jsonData: ILibraryMetadata; filenames: string[] },
+            pathPrefix: string,
+            error: AggregateH5pError
+        ) => {
+            const uberName = `${jsonData.machineName}-${jsonData.majorVersion}.${jsonData.minorVersion}`;
+            const files = (jsonData.preloadedJs ?? []).concat(
+                jsonData.preloadedCss ?? []
+            );
+            // Keep the established checks for libraries without preloads
+            // and for ambiguous packages containing both directory forms.
+            const versionedPrefix = `${uberName}/`.toLocaleLowerCase();
+            const versionless =
+                directoryName === jsonData.machineName &&
+                files.length > 0 &&
+                !filenames.some((entry) =>
+                    entry.toLocaleLowerCase().startsWith(versionedPrefix)
+                );
             await Promise.all(
-                jsonData.preloadedJs.map((file) =>
+                files.map((file) =>
                     this.fileMustExist(
-                        path.posix.join(uberName, file.path),
+                        // Match the newly supported layout literally, as storage
+                        // does. Do not normalize a path into another directory.
+                        versionless
+                            ? `${directoryName}/${file.path}`
+                            : path.posix.join(uberName, file.path),
                         'library-file-missing',
                         false,
-                        { filename: file.path, library: uberName }
+                        { filename: file.path, library: uberName },
+                        versionless
                     )(filenames, pathPrefix, error)
                 )
             );
-        }
-
-        // check if all CSS files that must be preloaded are part of the package
-        if (jsonData.preloadedCss) {
-            await Promise.all(
-                jsonData.preloadedCss.map((file) =>
-                    this.fileMustExist(
-                        path.posix.join(uberName, file.path),
-                        'library-file-missing',
-                        false,
-                        { filename: file.path, library: uberName }
-                    )(filenames, pathPrefix, error)
-                )
-            );
-        }
-        return { filenames, jsonData };
-    };
+            return {
+                filenames,
+                jsonData,
+                directoryName: versionless ? directoryName : uberName
+            };
+        };
 
     /**
      * Checks if a library is compatible to the core version running. Does not
@@ -1151,7 +1163,7 @@ export default class PackageValidator {
                 .addRule(this.skipInstalledLibraries(skipInstalledLibraries))
                 .addRule(this.mustBeCompatibleToCoreVersion)
                 .addRule(this.libraryMustHaveMatchingDirectoryName(ubername))
-                .addRule(this.libraryPreloadedFilesMustExist)
+                .addRule(this.libraryPreloadedFilesMustExist(ubername))
                 .addRule(this.libraryLanguageFilesMustBeValid)
                 .validate(filenames, pathPrefix, error);
         } catch (e) {
