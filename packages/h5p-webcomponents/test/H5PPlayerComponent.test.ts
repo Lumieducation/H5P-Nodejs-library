@@ -44,6 +44,16 @@ describe('H5PPlayerComponent', () => {
         delete window.H5PIntegration;
     });
 
+    it('renders without logging the read-only state', async () => {
+        const log = vi.spyOn(console, 'log').mockImplementation(() => {});
+        try {
+            await renderPlayer('123', ['div']);
+            expect(log).not.toHaveBeenCalled();
+        } finally {
+            log.mockRestore();
+        }
+    });
+
     it('creates the iframe that the H5P core expects', async () => {
         const player = await renderPlayer('123', ['iframe']);
         const iframe = player.querySelector<HTMLIFrameElement>(

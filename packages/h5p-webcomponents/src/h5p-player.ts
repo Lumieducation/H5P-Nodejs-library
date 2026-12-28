@@ -446,7 +446,6 @@ export class H5PPlayerComponent extends HTMLElement {
         }
         // Get data from H5P server
         try {
-            console.log('readOnlyState', readOnlyState);
             this.playerModel = await this.loadContentCallback(
                 contentId,
                 contextId,
