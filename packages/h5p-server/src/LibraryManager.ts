@@ -243,11 +243,14 @@ export default class LibraryManager {
      * minorVersion is enough)
      * @param language (optional) the language to use for the title, will always
      * fall back to English if it is not possible to localize
+     * @param options Set throwOnError to propagate errors other than a missing
+     * library. By default all read failures return undefined.
      * @returns the decoded JSON data or undefined if library is not installed
      */
     public async getLibrary(
         library: ILibraryName,
-        language?: string
+        language?: string,
+        options?: { throwOnError?: boolean }
     ): Promise<IInstalledLibrary> {
         try {
             log.debug(
@@ -256,6 +259,9 @@ export default class LibraryManager {
                 )}. Requested language: ${language}`
             );
             const metadata = await this.libraryStorage.getLibrary(library);
+            if (!metadata) {
+                return undefined;
+            }
             if (
                 this.translator &&
                 language &&
@@ -270,7 +276,21 @@ export default class LibraryManager {
                 );
             }
             return metadata;
-        } catch {
+        } catch (error) {
+            if (
+                options?.throwOnError &&
+                !(error instanceof H5pError && error.httpStatusCode === 404)
+            ) {
+                if (error instanceof H5pError) {
+                    throw error;
+                }
+                // HTTP adapters may forward plain error messages to the client.
+                throw new H5pError(
+                    'invalid-library-json-file',
+                    { name: LibraryName.toUberName(library) },
+                    500
+                );
+            }
             log.warn(
                 `library ${LibraryName.toUberName(library)} is not installed`
             );
@@ -627,15 +647,23 @@ export default class LibraryManager {
         libraries = (
             await Promise.all(
                 libraries.map(async (libName) => {
+                    const info = await this.getLibrary(libName, undefined, {
+                        throwOnError: true
+                    });
+                    if (!info) {
+                        // The library may have been removed since enumeration.
+                        return undefined;
+                    }
                     const installedLib = InstalledLibrary.fromName(libName);
-                    const info = await this.getLibrary(libName);
                     installedLib.patchVersion = info.patchVersion;
                     installedLib.runnable = info.runnable;
                     installedLib.title = info.title;
                     return installedLib;
                 })
             )
-        ).sort((lib1, lib2) => lib1.compareVersions(lib2));
+        )
+            .filter((library) => library !== undefined)
+            .sort((lib1, lib2) => lib1.compareVersions(lib2));
 
         const returnObject = {};
         for (const library of libraries) {

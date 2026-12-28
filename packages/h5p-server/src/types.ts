@@ -1077,6 +1077,8 @@ export interface ILibraryStorage {
      * Gets the information about an installed library
      * @param library the library
      * @returns the metadata and information about the locally installed library
+     * @throws H5pError with HTTP status 404 if the library is not installed.
+     * Do not return undefined or report unrelated storage errors as missing.
      */
     getLibrary(library: ILibraryName): Promise<IInstalledLibrary>;
 
