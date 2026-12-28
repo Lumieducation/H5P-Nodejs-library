@@ -1,3 +1,4 @@
+import AsyncLock from 'async-lock';
 import { mkdir, readFile, writeFile } from 'fs/promises';
 import { join } from 'path';
 import { dir, DirectoryResult } from 'tmp-promise';
@@ -185,6 +186,28 @@ describe('FileContentUserDataStorage updates', () => {
         expect(
             await storage.getContentUserData('2', 'state', '0', 'other')
         ).toEqual({ ...state('other'), contentId: '2' });
+    });
+
+    it('keeps the storage path out of lock errors', async () => {
+        const acquire = vi
+            .spyOn(AsyncLock.prototype, 'acquire')
+            .mockImplementationOnce(() => {
+                throw new Error(
+                    'Too many pending tasks in queue /synthetic/private'
+                );
+            });
+        try {
+            await expect(
+                storage.createOrUpdateContentUserData(state('1'))
+            ).rejects.toMatchObject({
+                errorId:
+                    'storage-file-implementations:error-updating-user-data',
+                httpStatusCode: 500,
+                message: expect.not.stringContaining('/synthetic/private')
+            });
+        } finally {
+            acquire.mockRestore();
+        }
     });
 
     it('rejects a filesystem read failure other than a missing file', async () => {

@@ -125,7 +125,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         userData: IContentUserData
     ): Promise<void> {
         const filename = this.getSafeUserDataFilePath(userData.contentId);
-        await this.fileLock.acquire(path.resolve(filename), async () => {
+        await this.withFileLock(filename, async () => {
             const oldData =
                 await this.readForUpdate<IContentUserData>(filename);
             const newUserData = oldData.filter(
@@ -160,7 +160,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         contentId: string
     ): Promise<void> {
         const filename = this.getSafeUserDataFilePath(contentId);
-        await this.fileLock.acquire(path.resolve(filename), async () => {
+        await this.withFileLock(filename, async () => {
             const oldData =
                 await this.readForUpdate<IContentUserData>(filename);
             const newUserData = oldData.filter(
@@ -193,7 +193,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         contentId: ContentId
     ): Promise<void> {
         const file = this.getSafeUserDataFilePath(contentId);
-        await this.fileLock.acquire(path.resolve(file), async () => {
+        await this.withFileLock(file, async () => {
             try {
                 await rm(file, { recursive: true, force: true });
             } catch (error) {
@@ -250,7 +250,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         finishedData: IFinishedUserData
     ): Promise<void> {
         const filename = this.getSafeFinishedFilePath(finishedData.contentId);
-        await this.fileLock.acquire(path.resolve(filename), async () => {
+        await this.withFileLock(filename, async () => {
             const oldData =
                 await this.readForUpdate<IFinishedUserData>(filename);
             const newData = oldData.filter(
@@ -344,7 +344,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         contentId: string
     ): Promise<void> {
         const file = this.getSafeFinishedFilePath(contentId);
-        await this.fileLock.acquire(path.resolve(file), async () => {
+        await this.withFileLock(file, async () => {
             try {
                 await rm(file, { recursive: true, force: true });
             } catch (error) {
@@ -365,6 +365,23 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
      */
     public async deleteFinishedDataByUser(user: IUser): Promise<void> {
         await this.deleteByUser(user.id, '-finished.json');
+    }
+
+    private async withFileLock(
+        file: string,
+        update: () => Promise<void>
+    ): Promise<void> {
+        try {
+            await this.fileLock.acquire(path.resolve(file), update);
+        } catch (error) {
+            if (error instanceof H5pError) {
+                throw error;
+            }
+            // The queue includes its key (the file path) in overflow errors.
+            throw new H5pError(
+                'storage-file-implementations:error-updating-user-data'
+            );
+        }
     }
 
     private async readForUpdate<T>(file: string): Promise<T[]> {
@@ -394,7 +411,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             try {
                 // Scan one file at a time to bound file descriptors.
                 // eslint-disable-next-line no-await-in-loop
-                await this.fileLock.acquire(path.resolve(file), async () => {
+                await this.withFileLock(file, async () => {
                     const records = await this.readForUpdate<
                         IContentUserData | IFinishedUserData
                     >(file);
