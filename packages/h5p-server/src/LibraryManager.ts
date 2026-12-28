@@ -356,8 +356,12 @@ export default class LibraryManager {
             }
             rawCache?.set(key, stored);
         }
-        // Hooks and scan callbacks may mutate the entries for this occurrence.
-        const originalSemantics = rawCache ? structuredClone(stored) : stored;
+        // Storage can reuse the same object even outside a content scan.
+        // Isolate nested edits made by hooks and scan callbacks.
+        const originalSemantics =
+            rawCache || this.alterLibrarySemantics
+                ? structuredClone(stored)
+                : stored;
 
         // We call the hook that allows implementations to alter library
         // semantics;
@@ -659,9 +663,10 @@ export default class LibraryManager {
                     library
                 )}`
             );
-            const installedLanguages =
-                await this.libraryStorage.getLanguages(library);
-            // always include English as its the language of the semantics file
+            const installedLanguages = [
+                ...(await this.libraryStorage.getLanguages(library))
+            ];
+            // English is the language of the semantics file.
             if (!installedLanguages.includes('en')) {
                 installedLanguages.push('en');
             }
