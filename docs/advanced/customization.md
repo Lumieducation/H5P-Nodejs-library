@@ -336,3 +336,13 @@ follows the altered semantic structure. The actual library's semantic.json file
 is left unchanged in the exported package. This means that if you upload an
 exported package with an altered semantic structure of the content to a
 different site, you might bump into validation errors or unexpected behavior.
+
+## Hiding the download link
+
+The default player page includes a download link below the activity.
+Pass `showDownloadButton: false` to `H5PPlayer.render` to hide both this link
+and the H5P toolbar download button. Pass `true` to enable both. Omitting
+the option preserves the standalone link and leaves the toolbar button off.
+
+Custom renderers decide whether to use `model.downloadPath`. Always enforce
+download permissions on the server, even when the link is hidden.

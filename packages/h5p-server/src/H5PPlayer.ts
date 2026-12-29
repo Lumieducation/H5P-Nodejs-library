@@ -72,7 +72,6 @@ export default class H5PPlayer {
         contentUserDataStorage?: IContentUserDataStorage
     ) {
         log.info('initialize');
-        this.renderer = player;
         this.libraryManager = new LibraryManager(
             libraryStorage,
             urlGenerator.libraryFile,
@@ -121,7 +120,7 @@ export default class H5PPlayer {
     private libraryManager: LibraryManager;
     private contentManager: ContentManager;
     private contentUserDataManager: ContentUserDataManager;
-    private renderer: (model: IPlayerModel) => string | any;
+    private renderer?: (model: IPlayerModel) => string | any;
 
     /**
      * Creates a frame for displaying H5P content. You can customize this frame
@@ -140,6 +139,9 @@ export default class H5PPlayer {
      * @param options.metadataOverride (optional) the metadata of a piece of
      * content (=h5p.json); if you use this option, the parameters won't be
      * loaded from storage
+     * @param options.showDownloadButton Set to false to hide both the toolbar
+     * button and the default page's download link. Omitting it preserves the
+     * standalone link. Custom renderers control their own links.
      * @param options.contextId (optional) allows implementations to have
      * multiple content states for a single content object and user tuple
      * @param options.asUserId (optional) allows you to impersonate another
@@ -292,7 +294,9 @@ export default class H5PPlayer {
             user: actingUser
         };
 
-        return this.renderer(model);
+        return this.renderer
+            ? this.renderer(model)
+            : player(model, options?.showDownloadButton);
     }
 
     /**
