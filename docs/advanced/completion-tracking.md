@@ -78,6 +78,18 @@ share this queue. A missing file starts empty. If an existing file cannot be
 read as a JSON array, the save rejects with an `H5pError` and leaves the
 file untouched.
 
+Changes are written to a new file, which then replaces the old one. If this fails,
+e.g. because the disk is full, the old file stays as it is. Owner, group, mode and
+symbolic links (if their target exists) are kept, but not hard links or access
+control lists of single files; set a default access control list for the directory
+instead. Files that the server can't replace, e.g. because it can't create files in
+the directory, are written directly. The log contains a warning then.
+
+If the process ends while it writes, a file with a name like
+`.h5p-0123456789abcdef.tmp` can stay behind. It can contain user data and isn't used
+anymore, so delete it while no server is running. A power failure can still damage
+files.
+
 `deleteFinishedDataByContentId` succeeds if the file is already absent.
 If removal fails, the storage method rejects with an `H5pError`.
 `ContentManager.deleteContent` logs cleanup failures after deleting the content
