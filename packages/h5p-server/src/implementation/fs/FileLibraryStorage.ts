@@ -16,6 +16,7 @@ import {
 } from '../../types';
 import { streamToString } from '../../helpers/StreamHelpers';
 import H5pError from '../../helpers/H5pError';
+import replaceFile, { isTemporaryFile } from '../../helpers/replaceFile';
 import InstalledLibrary from '../../InstalledLibrary';
 import LibraryName from '../../LibraryName';
 /**
@@ -191,7 +192,20 @@ export default class FileLibraryStorage implements ILibraryStorage {
                 404
             );
         }
-        await rm(libPath, { recursive: true, force: true });
+        // library.json can be replaced while the directory is being deleted, so
+        // that it isn't empty at the end. This can happen twice: when the new file
+        // is created and when it is renamed. (The option maxRetries of rm would
+        // also wait after other errors, for almost a minute in deep directories.)
+        for (let retries = 2; ; retries -= 1) {
+            try {
+                await rm(libPath, { recursive: true, force: true });
+                return;
+            } catch (error) {
+                if (error?.code !== 'ENOTEMPTY' || retries === 0) {
+                    throw error;
+                }
+            }
+        }
     }
 
     /**
@@ -458,7 +472,7 @@ export default class FileLibraryStorage implements ILibraryStorage {
         const libPathLength = libPath.length + 1;
         return (await getAllFiles(libPath))
             .map((p) => p.substr(libPathLength))
-            .filter((p) => !this.isIgnored(p))
+            .filter((p) => !this.isIgnored(p) && !isTemporaryFile(p))
             .map((p) => p.replace(/\\/g, '/'))
             .sort();
     }
@@ -471,7 +485,8 @@ export default class FileLibraryStorage implements ILibraryStorage {
      * @param additionalMetadata the metadata to update
      * @returns true if the additionalMetadata object contained real changes
      * and if they were successfully saved; false if there were not changes.
-     * Throws an error if saving was not possible.
+     * Throws an error if saving was not possible, e.g. because the files of the
+     * library are being updated. The old metadata is kept then; try again.
      */
     public async updateAdditionalMetadata(
         library: ILibraryName,
@@ -493,7 +508,7 @@ export default class FileLibraryStorage implements ILibraryStorage {
         }
 
         try {
-            await writeFile(
+            await replaceFile(
                 this.getFilePath(library, 'library.json'),
                 JSON.stringify(metadata)
             );
@@ -532,7 +547,7 @@ export default class FileLibraryStorage implements ILibraryStorage {
                 404
             );
         }
-        await writeFile(
+        await replaceFile(
             this.getFilePath(libraryMetadata, 'library.json'),
             JSON.stringify(libraryMetadata)
         );
