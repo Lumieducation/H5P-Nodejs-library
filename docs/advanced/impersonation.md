@@ -22,8 +22,12 @@ disable saving the user state for the impersonator. You can do this by setting
 `options.readOnlyState` to true when calling {@link
 @lumieducation/h5p-server!H5PPlayer.render | H5PPlayer.render}. This will do the following:
 
-- set the save interval to the longest possible value
-- adds the query parameter `ignorePost=yes` to the Ajax route responsible for
+- set the save interval to the longest safe timer value when user state is
+  enabled. If `contentUserStateSaveInterval` is `false`, the player keeps
+  `saveFreq` disabled. H5P core also skips restoring answers in that case.
+  To show saved answers during a review, leave `contentUserStateSaveInterval`
+  enabled and set `readOnlyState` to `true`.
+- add the query parameter `ignorePost=yes` to the Ajax route responsible for
   handling user states
 
 The query parameter is necessary, as the H5P core client doesn't support user

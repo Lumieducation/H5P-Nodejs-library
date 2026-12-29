@@ -146,16 +146,15 @@ export default class H5PPlayer {
      * multiple content states for a single content object and user tuple
      * @param options.asUserId (optional) allows you to impersonate another
      * user. You will see their user state instead of yours.
-     * @param options.readOnlyState (optional) allows you to disable saving of
-        the user state. You will still see the state, but changes won't be
-        persisted. This is useful if you want to review other users' states by
-        setting `asUserId` and don't want to change their state. Note that the
-        H5P doesn't support this behavior and we use a workaround to implement
-        it. The workaround includes setting the query parameter `ignorePost=yes`
-        in the URL of the content state Ajax call. The h5p-express adapter
-        ignores posts that have this query parameter. You should, however, still
-        prevent malicious users from writing other users' states in the
-        permission system!
+     * @param options.readOnlyState (optional) disables saving changes to the
+        user state. To show saved answers during a review, leave
+        `contentUserStateSaveInterval` enabled and set `readOnlyState` to
+        `true`. Setting the interval to `false` also disables restoration.
+        You can use `asUserId` to review another user's answers. Since H5P
+        does not support read-only review directly, the player adds
+        `ignorePost=yes` to the content state Ajax URL. The h5p-express
+        adapter ignores posts with this parameter. Always enforce write
+        permissions on the server.
      * @param options.embedCode (optional) the HTML embed code (e.g. an
         `<iframe>` tag) that is exposed to the H5P core client as
         `H5PIntegration.contents[cid].embedCode` and used by the "Embed"
@@ -517,6 +516,9 @@ export default class H5PPlayer {
     }
 
     private getSaveFreq(readOnlyState: boolean): number | boolean {
+        if (this.config.contentUserStateSaveInterval === false) {
+            return false;
+        }
         if (readOnlyState) {
             // H5P needs a truthy interval to restore previous answers. Use
             // the longest whole seconds that fit a signed 32-bit timer
@@ -524,14 +526,11 @@ export default class H5PPlayer {
             // immediately and repeatedly post state that will be ignored.
             return Math.floor(2_147_483_647 / 1000);
         }
-        if (this.config.contentUserStateSaveInterval !== false) {
-            return (
-                Math.round(
-                    Number(this.config.contentUserStateSaveInterval) / 1000
-                ) || 1
-            );
-        }
-        return false;
+        return (
+            Math.round(
+                Number(this.config.contentUserStateSaveInterval) / 1000
+            ) || 1
+        );
     }
 
     /**
