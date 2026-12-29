@@ -3,7 +3,7 @@ import { Stream } from 'stream';
 import { getAllFiles } from '../../helpers/getAllFiles';
 import path from 'path';
 import promisepipe from 'promisepipe';
-import { access, mkdir, readdir, rm, stat, writeFile } from 'fs/promises';
+import { access, mkdir, readdir, rm, stat } from 'fs/promises';
 
 import { streamToString } from '../../helpers/StreamHelpers';
 import {
@@ -22,6 +22,10 @@ import {
 } from './filenameUtils';
 import { hasDependencyOn } from '../../helpers/DependencyChecker';
 import H5pError from '../../helpers/H5pError';
+import {
+    isTemporaryFile,
+    prepareToReplaceFiles
+} from '../../helpers/replaceFile';
 
 /**
  * Persists content to the disk.
@@ -128,8 +132,11 @@ export default class FileContentStorage implements IContentStorage {
     /**
      * Creates a content object in the repository. Add files to it later with
      * addContentFile(...). Throws an error if something went wrong. In this
-     * case no traces of the content are left in storage and all changes are
-     * reverted.
+     * case no traces of new content are left in storage. Content that existed
+     * before is usually unchanged. Only if the error occurs while the new files
+     * replace the old ones, h5p.json can be new and content.json old, or the other
+     * way round. Saving again repairs this. If the files can't be replaced (see
+     * replaceFile), they are written directly, and an error can damage them.
      * @param metadata The metadata of the content (= h5p.json)
      * @param content the content object (= content/content.json)
      * @param user The user who owns this object.
@@ -149,23 +156,24 @@ export default class FileContentStorage implements IContentStorage {
         // Must be outside of the try block, as the catch block deletes the
         // directory.
         const contentDirectory = this.getContentDirectory(id);
+        const write = prepareToReplaceFiles(
+            path.join(contentDirectory, 'h5p.json'),
+            path.join(contentDirectory, 'content.json')
+        );
+        let isNew = false;
         try {
-            await mkdir(contentDirectory, {
-                recursive: true
-            });
-            await writeFile(
-                path.join(contentDirectory, 'h5p.json'),
-                JSON.stringify(metadata)
-            );
-            await writeFile(
-                path.join(contentDirectory, 'content.json'),
-                JSON.stringify(content)
-            );
+            // mkdir returns undefined if the directory already exists.
+            isNew =
+                (await mkdir(contentDirectory, { recursive: true })) !==
+                undefined;
+            await write(JSON.stringify(metadata), JSON.stringify(content));
         } catch (error) {
-            await rm(contentDirectory, {
-                recursive: true,
-                force: true
-            });
+            if (isNew) {
+                await rm(contentDirectory, {
+                    recursive: true,
+                    force: true
+                });
+            }
             throw new H5pError(
                 'storage-file-implementations:error-creating-content',
                 {},
@@ -473,7 +481,9 @@ export default class FileContentStorage implements IContentStorage {
         const contentPath = path.join(contentDirectoryPath, 'content.json');
         const h5pPath = path.join(contentDirectoryPath, 'h5p.json');
         return absolutePaths
-            .filter((p) => p !== contentPath && p !== h5pPath)
+            .filter(
+                (p) => p !== contentPath && p !== h5pPath && !isTemporaryFile(p)
+            )
             .map((p) => p.substr(contentDirectoryPathLength));
     }
 
