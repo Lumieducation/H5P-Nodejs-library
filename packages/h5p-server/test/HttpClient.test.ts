@@ -136,4 +136,61 @@ describe('Hub proxy routing', () => {
             /^Invalid HTTPS_PROXY$/
         );
     });
+
+    it.each(['HTTP_PROXY', 'http_proxy', 'ALL_PROXY'])(
+        'identifies an invalid %s only when selected',
+        async (key) => {
+            const client = getClient(
+                new H5PConfig(undefined, { proxyMode: 'perRequest' })
+            );
+            vi.stubEnv(key, 'http://invalid proxy');
+            vi.stubEnv('NO_PROXY', host);
+            expect((await client.get(hub)).data).toBe('hub');
+
+            vi.stubEnv('NO_PROXY', undefined);
+            await expect(client.get(hub)).rejects.toEqual(
+                new TypeError(`Invalid ${key}`)
+            );
+        }
+    );
+
+    it('does not include the invalid proxy URL in redirect errors', async () => {
+        servers[0].removeAllListeners('request');
+        servers[0].on('request', (_req, res) => {
+            res.writeHead(302, {
+                Location: hub.replace('http:', 'https:')
+            }).end();
+        });
+        vi.stubEnv('HTTPS_PROXY', 'invalid proxy');
+        const client = getClient(
+            new H5PConfig(undefined, { proxyMode: 'perRequest' })
+        );
+        await expect(client.get(hub)).rejects.toEqual(
+            new TypeError('Invalid HTTPS_PROXY')
+        );
+    });
+
+    it('names all matching settings without retaining the URL error', async () => {
+        vi.stubEnv('HTTP_PROXY', 'http://invalid proxy');
+        vi.stubEnv('HTTPS_PROXY', 'http://invalid proxy');
+        const client = getClient(
+            new H5PConfig(undefined, { proxyMode: 'perRequest' })
+        );
+        const request = client.get(hub);
+        await expect(request).rejects.toEqual(
+            new TypeError('Invalid HTTP_PROXY or HTTPS_PROXY')
+        );
+        await expect(request).rejects.not.toHaveProperty('input');
+        await expect(request).rejects.not.toHaveProperty('cause');
+    });
+
+    it('does not relabel an invalid destination as a proxy error', async () => {
+        vi.stubEnv('HTTP_PROXY', 'http://invalid proxy');
+        const client = getClient(
+            new H5PConfig(undefined, { proxyMode: 'perRequest' })
+        );
+        await expect(client.get('invalid destination')).rejects.toMatchObject({
+            code: 'ERR_INVALID_URL'
+        });
+    });
 });

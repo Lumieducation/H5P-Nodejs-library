@@ -14,9 +14,10 @@ export default class H5PConfig implements IH5PConfig {
      */
     constructor(storage?: IKeyValueStorage, defaults?: Partial<IH5PConfig>) {
         this.storage = storage;
+        this.#defaultProxy = defaults?.proxy;
         this.proxyMode = defaults?.proxyMode;
         if (this.proxyMode === 'perRequest') {
-            this.proxy = defaults.proxy;
+            this.proxy = this.#defaultProxy;
         }
         if (defaults) {
             for (const key in defaults) {
@@ -117,6 +118,7 @@ export default class H5PConfig implements IH5PConfig {
     public validateLibraryDependencies: boolean = true;
 
     private storage: IKeyValueStorage;
+    readonly #defaultProxy?: IH5PConfig['proxy'];
 
     /**
      * Loads all changeable settings from storage. (Should be called when the system initializes.)
@@ -143,6 +145,11 @@ export default class H5PConfig implements IH5PConfig {
         await this.loadSettingFromStorage('maxTotalSize');
         await this.loadSettingFromStorage('playerAddons');
         await this.loadSettingFromStorage('proxy');
+        await this.loadSettingFromStorage('proxyMode');
+        if (this.proxyMode === 'perRequest') {
+            // A saved mode can opt in even when the defaults only set a proxy.
+            this.proxy ??= this.#defaultProxy;
+        }
         await this.loadSettingFromStorage('sendUsageStatistics');
         await this.loadSettingFromStorage('setFinishedEnabled');
         await this.loadSettingFromStorage('siteType');
@@ -175,6 +182,7 @@ export default class H5PConfig implements IH5PConfig {
         await this.saveSettingToStorage('maxTotalSize');
         await this.saveSettingToStorage('playerAddons');
         await this.saveSettingToStorage('proxy');
+        await this.saveSettingToStorage('proxyMode');
         await this.saveSettingToStorage('sendUsageStatistics');
         await this.saveSettingToStorage('setFinishedEnabled');
         await this.saveSettingToStorage('siteType');
