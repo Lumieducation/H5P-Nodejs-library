@@ -1,7 +1,7 @@
 import AsyncLock from 'async-lock';
 import path from 'path';
 import { getAllFiles } from '../../helpers/getAllFiles';
-import { readFile, rm, writeFile } from 'fs/promises';
+import { readFile, rm } from 'fs/promises';
 import { existsSync, mkdirSync } from 'fs';
 
 import {
@@ -13,16 +13,29 @@ import {
 } from '../../types';
 import H5pError from '../../helpers/H5pError';
 import Logger from '../../helpers/Logger';
+import { prepareToReplaceFiles } from '../../helpers/replaceFile';
 import { checkFilename, sanitizeFilename } from './filenameUtils';
 
 const log = new Logger('FileContentUserDataStorage');
 
-async function writeUserDataFile(
-    filename: string,
+type WriteUserData = (
+    data: (IContentUserData | IFinishedUserData)[]
+) => Promise<void>;
+
+/**
+ * Makes an error suitable for the log. The message of a SyntaxError contains a part
+ * of the file, i.e. user data, which doesn't belong there.
+ */
+function withoutUserData(error: any): unknown {
+    return error instanceof SyntaxError ? error.name : error;
+}
+
+async function writeUserData(
+    replaceContent: (content: string) => Promise<void>,
     data: (IContentUserData | IFinishedUserData)[]
 ): Promise<void> {
     try {
-        await writeFile(filename, JSON.stringify(data));
+        await replaceContent(JSON.stringify(data));
     } catch (error) {
         // Express may send the message of an ordinary Error to the client.
         log.error('Failed to write user data', error?.code);
@@ -65,7 +78,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                 'Error reading file',
                 file,
                 'Error:',
-                error
+                withoutUserData(error)
             );
             return null;
         }
@@ -73,7 +86,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             return (
                 dataList.find(
                     (data) =>
-                        data.dataType === dataType &&
+                        data?.dataType === dataType &&
                         data.subContentId === subContentId &&
                         data.userId === userId &&
                         data.contextId === contextId
@@ -85,7 +98,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                 'Corrupt file',
                 file,
                 'Error:',
-                error
+                withoutUserData(error)
             );
             return null;
         }
@@ -109,13 +122,13 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                     'Error reading file',
                     file,
                     'Error:',
-                    error,
+                    withoutUserData(error),
                     'Data in the corrupt file is not part of the list'
                 );
             }
             try {
                 for (const entry of data) {
-                    if (entry.userId === user.id) {
+                    if (entry?.userId === user.id) {
                         result.push(entry);
                     }
                 }
@@ -125,7 +138,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                     'Error going through data in file',
                     file,
                     'Error:',
-                    error
+                    withoutUserData(error)
                 );
             }
         }
@@ -140,7 +153,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         userData: IContentUserData
     ): Promise<void> {
         const filename = this.getSafeUserDataFilePath(userData.contentId);
-        await this.withFileLock(filename, async () => {
+        await this.withFileLock(filename, async (write) => {
             const oldData =
                 await this.readForUpdate<IContentUserData>(filename);
             const newUserData = oldData.filter(
@@ -153,7 +166,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             );
 
             newUserData.push(userData);
-            await writeUserDataFile(filename, newUserData);
+            await write(newUserData);
         });
     }
 
@@ -165,7 +178,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         contentId: string
     ): Promise<void> {
         const filename = this.getSafeUserDataFilePath(contentId);
-        await this.withFileLock(filename, async () => {
+        await this.withFileLock(filename, async (write) => {
             const oldData =
                 await this.readForUpdate<IContentUserData>(filename);
             const newUserData = oldData.filter(
@@ -175,7 +188,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                 return;
             }
 
-            await writeUserDataFile(filename, newUserData);
+            await write(newUserData);
         });
     }
 
@@ -214,14 +227,14 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                 'Error reading file',
                 file,
                 'Error:',
-                error
+                withoutUserData(error)
             );
             return [];
         }
 
         try {
             return dataList.filter(
-                (data) => data.userId === userId && data.contextId == contextId
+                (data) => data?.userId === userId && data.contextId == contextId
             );
         } catch (error) {
             log.error(
@@ -241,7 +254,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         finishedData: IFinishedUserData
     ): Promise<void> {
         const filename = this.getSafeFinishedFilePath(finishedData.contentId);
-        await this.withFileLock(filename, async () => {
+        await this.withFileLock(filename, async (write) => {
             const oldData =
                 await this.readForUpdate<IFinishedUserData>(filename);
             const newData = oldData.filter(
@@ -250,7 +263,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
 
             newData.push(finishedData);
 
-            await writeUserDataFile(filename, newData);
+            await write(newData);
         });
     }
 
@@ -267,13 +280,13 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                 'Error reading file',
                 file,
                 'Error:',
-                error
+                withoutUserData(error)
             );
             return undefined;
         }
 
         if (Array.isArray(finishedList)) {
-            return finishedList;
+            return finishedList.filter((data) => data !== null);
         } else {
             log.error('getFinishedDataByContentId', 'Corrupt file', file);
             return [];
@@ -298,13 +311,13 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                     'Error reading file',
                     file,
                     'Error:',
-                    error,
+                    withoutUserData(error),
                     'Data in the corrupt file is not part of the list'
                 );
             }
             try {
                 for (const entry of data) {
-                    if (entry.userId === user.id) {
+                    if (entry?.userId === user.id) {
                         result.push(entry);
                     }
                 }
@@ -314,7 +327,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                     'Error going through data in file',
                     file,
                     'Error:',
-                    error
+                    withoutUserData(error)
                 );
             }
         }
@@ -341,16 +354,25 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         await this.deleteByUser(user.id, '-finished.json');
     }
 
+    /**
+     * Changes a file while no other change of this instance uses it.
+     * @param file
+     * @param update reads the file and passes the new entries to `write`
+     */
     private async withFileLock(
         file: string,
-        update: () => Promise<void>
+        update: (write: WriteUserData) => Promise<void>
     ): Promise<void> {
         try {
-            await this.fileLock.acquire(path.resolve(file), update);
+            await this.fileLock.acquire(path.resolve(file), () => {
+                const replaceContent = prepareToReplaceFiles(file);
+                return update((data) => writeUserData(replaceContent, data));
+            });
         } catch (error) {
             if (error instanceof H5pError) {
                 throw error;
             }
+            log.error('Failed to change user data', file, error);
             // The queue includes its key (the file path) in overflow errors.
             throw new H5pError(
                 'storage-file-implementations:error-updating-user-data'
@@ -358,17 +380,24 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
         }
     }
 
+    /**
+     * Reads the entries of a file. Empty entries (`null`) are left out, so they
+     * are gone after the next change.
+     */
     private async readForUpdate<T>(file: string): Promise<T[]> {
+        let cause: unknown = 'not a list';
         try {
             const data: unknown = JSON.parse(await readFile(file, 'utf8'));
             if (Array.isArray(data)) {
-                return data;
+                return data.filter((entry) => entry !== null);
             }
         } catch (error) {
             if (error?.code === 'ENOENT') {
                 return [];
             }
+            cause = withoutUserData(error);
         }
+        log.error('Failed to read user data for a change', file, cause);
         // Neither the path nor JSON parser input belongs in the response.
         throw new H5pError(
             'storage-file-implementations:error-reading-user-data'
@@ -385,7 +414,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
             try {
                 // Scan one file at a time to bound file descriptors.
                 // eslint-disable-next-line no-await-in-loop
-                await this.withFileLock(file, async () => {
+                await this.withFileLock(file, async (write) => {
                     const records = await this.readForUpdate<
                         IContentUserData | IFinishedUserData
                     >(file);
@@ -393,7 +422,7 @@ export default class FileContentUserDataStorage implements IContentUserDataStora
                         (data) => data.userId !== userId
                     );
                     if (remaining.length !== records.length) {
-                        await writeUserDataFile(file, remaining);
+                        await write(remaining);
                     }
                 });
             } catch (error) {

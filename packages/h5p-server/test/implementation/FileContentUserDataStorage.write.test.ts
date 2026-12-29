@@ -1,4 +1,4 @@
-import { writeFile } from 'fs/promises';
+import { open } from 'fs/promises';
 import { dir, DirectoryResult } from 'tmp-promise';
 
 import FileContentUserDataStorage from '../../src/implementation/fs/FileContentUserDataStorage';
@@ -41,19 +41,19 @@ describe('FileContentUserDataStorage write failures', () => {
     });
 
     it('does not create a state file during invalidation', async () => {
-        vi.mocked(writeFile).mockClear();
+        vi.mocked(open).mockClear();
         await storage.deleteInvalidatedContentUserData('missing');
-        expect(writeFile).not.toHaveBeenCalled();
+        expect(open).not.toHaveBeenCalled();
     });
 
     it('leaves valid states untouched during invalidation', async () => {
         const valid = { ...state, invalidate: false };
         await storage.createOrUpdateContentUserData(valid);
-        vi.mocked(writeFile).mockClear();
+        vi.mocked(open).mockClear();
 
         await storage.deleteInvalidatedContentUserData(state.contentId);
 
-        expect(writeFile).not.toHaveBeenCalled();
+        expect(open).not.toHaveBeenCalled();
         await expect(storage.getContentUserDataByUser(user)).resolves.toEqual([
             valid
         ]);
@@ -62,11 +62,11 @@ describe('FileContentUserDataStorage write failures', () => {
     it('skips state files belonging only to other users', async () => {
         const other = { ...state, contentId: '2', userId: 'other' };
         await storage.createOrUpdateContentUserData(other);
-        vi.mocked(writeFile).mockClear();
+        vi.mocked(open).mockClear();
 
         await storage.deleteAllContentUserDataByUser(user);
 
-        expect(writeFile).toHaveBeenCalledOnce();
+        expect(open).toHaveBeenCalledOnce();
         await expect(storage.getContentUserDataByUser(user)).resolves.toEqual(
             []
         );
@@ -78,11 +78,11 @@ describe('FileContentUserDataStorage write failures', () => {
     it('skips completion files belonging only to other users', async () => {
         const other = { ...finished, contentId: '2', userId: 'other' };
         await storage.createOrUpdateFinishedData(other);
-        vi.mocked(writeFile).mockClear();
+        vi.mocked(open).mockClear();
 
         await storage.deleteFinishedDataByUser(user);
 
-        expect(writeFile).toHaveBeenCalledOnce();
+        expect(open).toHaveBeenCalledOnce();
         await expect(storage.getFinishedDataByUser(user)).resolves.toEqual([]);
         await expect(storage.getFinishedDataByContentId('2')).resolves.toEqual([
             other
@@ -111,9 +111,7 @@ describe('FileContentUserDataStorage write failures', () => {
                 ...finished,
                 contentId: '2'
             });
-            vi.mocked(writeFile).mockRejectedValueOnce(
-                new Error('write failed')
-            );
+            vi.mocked(open).mockRejectedValueOnce(new Error('write failed'));
 
             await expect(remove()).rejects.toMatchObject({
                 errorId: 'storage-file-implementations:user-data-write-failed'
@@ -154,7 +152,7 @@ describe('FileContentUserDataStorage write failures', () => {
                 new Error('cannot write /synthetic/private'),
                 { code: 'ENOSPC' }
             );
-            vi.mocked(writeFile).mockRejectedValueOnce(failure);
+            vi.mocked(open).mockRejectedValueOnce(failure);
 
             await expect(save()).rejects.toMatchObject({
                 errorId: 'storage-file-implementations:user-data-write-failed',
