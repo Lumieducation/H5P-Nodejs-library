@@ -3,6 +3,13 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.44](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.43...v11.0.44) (2026-12-29)
+
+### Bug Fixes
+
+- **h5p-server:** keep copied media when temporary cleanup fails ([#4879](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4879)) ([9080047](https://github.com/Lumieducation/H5P-Nodejs-library/commit/908004763c731536ffd999f314d5ef13ee3afbde))
+- **h5p-server:** validate preloads in versionless library directories ([#4875](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4875)) ([9959025](https://github.com/Lumieducation/H5P-Nodejs-library/commit/99590251326eb6f5f5a802c3700c33e0802116f1))
+
 ## [11.0.43](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.42...v11.0.43) (2026-12-28)
 
 ### Bug Fixes
