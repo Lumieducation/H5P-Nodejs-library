@@ -299,8 +299,8 @@ const urlGenerator = new UrlGenerator(
         protectContentUserData: true,
         protectSetFinished: true,
         queryParamGenerator: (user: IUser) => ({
-            name: 'query_parameter_name';
-            value: 'a_generated_csrf_token';
+            name: 'query_parameter_name',
+            value: 'a_generated_csrf_token'
         })
     }
 );

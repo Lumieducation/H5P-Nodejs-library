@@ -23,7 +23,7 @@ you can use like this:
 Import the Express adapter router like this:
 
 ```typescript
-import h5pAjaxExpressRouter from '@lumieducation/h5p-express';
+import { h5pAjaxExpressRouter } from '@lumieducation/h5p-express';
 ```
 
 Then add the router to your Express app like this
@@ -106,14 +106,14 @@ AJAX request endpoints. These can be configured in the {@link
 
 ```javascript
 const config = {
-    ajaxUrl: '/ajax?action=',   // URL prefix for all AJAX requests
+    ajaxUrl: '/ajax',           // URL prefix for all AJAX requests
     baseUrl: '/h5p',            // a prefix added to all Ajax URLs
     contentFilesUrl: '/content',// base path for content files (e.g. images, video)
     coreUrl: '/core',           // URL of static player "core files"
     downloadUrl: '/download',   // URL to download h5p packages
     editorLibraryUrl: '/editor',// URL of static editor "core files" (not the content types!)
     librariesUrl: '/libraries', // URL at which library files (= content types) can be retrieved
-    paramsUrl: '/params'        // URL at which the parameters (= content.json) of content can be retrieved
+    paramsUrl: '/params',       // URL at which the parameters (= content.json) of content can be retrieved
     playUrl: '/play'            // URL at which content can be displayed
     ... // further configuration values
 }
