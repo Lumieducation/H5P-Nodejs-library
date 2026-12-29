@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.45](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.44...v11.0.45) (2026-12-29)
+
+### Bug Fixes
+
+- **h5p-server:** hide the player download link when explicitly disabled ([#4876](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4876)) ([bc390e7](https://github.com/Lumieducation/H5P-Nodejs-library/commit/bc390e7cc30c79dbc38b8f745f6fbdcdc61e6658))
+
 ## [11.0.44](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.43...v11.0.44) (2026-12-29)
 
 ### Bug Fixes
