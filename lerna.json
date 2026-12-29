@@ -1,5 +1,5 @@
 {
     "packages": ["packages/*"],
-    "version": "11.0.46",
+    "version": "11.0.47",
     "$schema": "node_modules/lerna/schemas/lerna-schema.json"
 }

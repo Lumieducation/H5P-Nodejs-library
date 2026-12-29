@@ -3,6 +3,15 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.47](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.46...v11.0.47) (2026-12-29)
+
+### Bug Fixes
+
+- **h5p-server:** keep existing content if saving it fails ([f575bbe](https://github.com/Lumieducation/H5P-Nodejs-library/commit/f575bbe5172ee31c618ad09d5970b8e13a671854))
+- **h5p-server:** keep library.json if writing it fails ([09e6df9](https://github.com/Lumieducation/H5P-Nodejs-library/commit/09e6df985cc98ba2bb0610670076a77d5bee7cd3))
+- **h5p-server:** keep the file of JsonStorage if saving fails ([184f801](https://github.com/Lumieducation/H5P-Nodejs-library/commit/184f801f0b73ffaefe38cce8ed8d4447e90fbd82))
+- **h5p-server:** keep user states and results if writing them fails ([9486d06](https://github.com/Lumieducation/H5P-Nodejs-library/commit/9486d0622bf1d0e4f6ceca1b2c35c19b48a25153))
+
 ## [11.0.46](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.45...v11.0.46) (2026-12-29)
 
 ### Bug Fixes
