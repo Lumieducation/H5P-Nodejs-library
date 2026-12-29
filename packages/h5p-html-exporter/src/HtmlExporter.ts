@@ -34,6 +34,27 @@ import minimalTemplate from './minimalTemplate';
 
 const log = new Logger('HtmlExporter');
 
+// Recognize shared dependencies without treating arbitrary dotted strings
+// (including file names) as safe library labels.
+const sharedLibraryNames = new Set([
+    'Drop',
+    'EmbeddedJS',
+    'FontAwesome',
+    'MustacheJS',
+    'Odometer',
+    'RactiveJS',
+    'Shepherd',
+    'Tether',
+    'TimelineJS',
+    'blob',
+    'docxgenJS',
+    'downloadify',
+    'filesaver',
+    'flowplayer',
+    'jQuery.ui',
+    'swfobject'
+]);
+
 function warnOnResourceError(
     error: unknown,
     resource: 'content' | 'stylesheet',
@@ -56,9 +77,9 @@ function warnOnResourceError(
     }
 
     // Never log user files, content IDs or the original storage error.
-    // Limit labels to conventional H5P libraries with valid version numbers.
     const recognized =
-        /^H5P(?:Editor)?\.[A-Za-z]\w{0,127}$/.test(library.machineName) &&
+        (sharedLibraryNames.has(library.machineName) ||
+            /^H5P(?:Editor)?\.[A-Za-z]\w{0,127}$/.test(library.machineName)) &&
         [library.majorVersion, library.minorVersion].every(
             (version) =>
                 Number.isInteger(version) && version >= 0 && version <= 99999

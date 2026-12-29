@@ -19,8 +19,12 @@ If an unexpected read error prevents embedding a resource, the exporter logs
 its one-based position in the content scanner results or among the local
 resources attempted for that stylesheet. Content warnings refer to the main
 library. Stylesheet warnings refer to the library that owns the stylesheet.
-Conventional `H5P` and `H5PEditor` library names include their major and minor
-version. Other names are omitted. Missing resources remain silent.
+Warnings include the major and minor version for conventional `H5P` and
+`H5PEditor` names and known shared libraries such as `FontAwesome` and
+`jQuery.ui`. For other names, only the resource kind and position appear.
+To locate the failed reference, count from one in the corresponding scan or
+stylesheet. Content IDs, paths and storage errors stay out of these warnings.
+Missing resources remain silent.
 
 ## Support
 

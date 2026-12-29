@@ -131,7 +131,23 @@ describe('HTML export resource failures', () => {
         ]);
     });
 
+    it.each(['FontAwesome', 'jQuery.ui', 'TimelineJS'])(
+        'identifies the shared library %s in a stylesheet warning',
+        async (machineName) => {
+            const { getFileStream, cssUrl, warn } = fixture(machineName);
+            getFileStream.mockRejectedValue(new Error('sensitive diagnostic'));
+            expect(await cssUrl()).toBe('font.woff');
+            expect(warn.mock.calls).toEqual([
+                [
+                    `Could not embed stylesheet resource #1 for ${machineName}-1.0 in the HTML export.`
+                ]
+            ]);
+        }
+    );
+
     it.each([
+        { machineName: 'FontAwesome\nentry', majorVersion: 1 },
+        { machineName: 'jQuery.ui', majorVersion: -1 },
         { machineName: 'H5P.Bad\nentry', majorVersion: 1 },
         { machineName: 'private.png', majorVersion: 1 },
         { machineName: 'H5P.Example', majorVersion: 100000 }

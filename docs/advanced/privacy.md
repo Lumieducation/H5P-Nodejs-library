@@ -71,8 +71,8 @@ sections above). It is not recommended to turn on debugging in a production
 environment that processes real user data.
 
 When `@lumieducation/h5p-html-exporter` warns about a failed resource read,
-it includes the resource position and, for conventional H5P library names, the
-library and version. The warning omits content IDs, file names, storage paths
+it includes the resource position and, for recognized libraries, the library name
+and version. The warning omits content IDs, file names, storage paths
 and the underlying error.
 
 ### Communication with 3rd party Internet servers
