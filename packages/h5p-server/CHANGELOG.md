@@ -3,6 +3,12 @@
 All notable changes to this project will be documented in this file.
 See [Conventional Commits](https://conventionalcommits.org) for commit guidelines.
 
+## [11.0.46](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.45...v11.0.46) (2026-12-29)
+
+### Bug Fixes
+
+- **h5p-server:** keep disabled state saving off in read-only mode ([#4871](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4871)) ([bd1f88a](https://github.com/Lumieducation/H5P-Nodejs-library/commit/bd1f88a6fb1d7197c9dfce47156bc4c94fc44459))
+
 ## [11.0.45](https://github.com/Lumieducation/H5P-Nodejs-library/compare/v11.0.44...v11.0.45) (2026-12-29)
 
 ### Bug Fixes
