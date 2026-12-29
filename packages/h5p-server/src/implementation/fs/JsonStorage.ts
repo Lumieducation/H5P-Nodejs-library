@@ -1,6 +1,8 @@
+import AsyncLock from 'async-lock';
 import { readFileSync } from 'fs';
-import { readFile, writeFile } from 'fs/promises';
+import { readFile } from 'fs/promises';
 
+import replaceFile from '../../helpers/replaceFile';
 import InMemoryStorage from '../InMemoryStorage';
 
 /**
@@ -24,6 +26,7 @@ export default class JsonStorage extends InMemoryStorage {
     }
 
     private file: string;
+    private fileLock = new AsyncLock({ maxPending: Infinity });
 
     /**
      * Factory for a JsonStorage object that initializes the object. Throws
@@ -44,7 +47,10 @@ export default class JsonStorage extends InMemoryStorage {
      */
     public async save(key: string, value: any): Promise<any> {
         const returnValue = await super.save(key, value);
-        await writeFile(this.file, JSON.stringify(this.storage));
+        // One after the other, so that the file always gets the latest values.
+        await this.fileLock.acquire('file', () =>
+            replaceFile(this.file, JSON.stringify(this.storage))
+        );
         return returnValue;
     }
 
