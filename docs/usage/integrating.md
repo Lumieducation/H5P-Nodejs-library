@@ -211,9 +211,11 @@ cronjob):
 
 - Call {@link @lumieducation/h5p-server!TemporaryFileManager.cleanUp |
   TemporaryFileManager.cleanUp} every 5 minutes. This checks which temporary
-  files have expired and deletes them if necessary. It is important to do this,
-  as temporary files are **not** automatically deleted when a piece of content
-  is saved.
+  files have expired and deletes them if necessary. The first save keeps
+  temporary uploads available for repeated saves. On updates, the editor tries
+  to delete each temporary file after copying it to permanent storage. If that
+  cleanup fails, the saved content keeps its media reference and the temporary
+  file can expire through regular maintenance.
 - Call {@link @lumieducation/h5p-server!ContentTypeCache.updateIfNecessary |
   H5PEditor.contentTypeCache} every 12 hours. This will download information
   about the available content types from the H5P Hub. If you don't do this,
