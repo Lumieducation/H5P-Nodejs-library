@@ -14,10 +14,10 @@ export default class H5PConfig implements IH5PConfig {
      */
     constructor(storage?: IKeyValueStorage, defaults?: Partial<IH5PConfig>) {
         this.storage = storage;
-        this.#defaultProxy = defaults?.proxy;
+        this.defaultProxy = defaults?.proxy;
         this.proxyMode = defaults?.proxyMode;
         if (this.proxyMode === 'perRequest') {
-            this.proxy = this.#defaultProxy;
+            this.proxy = this.defaultProxy;
         }
         if (defaults) {
             for (const key in defaults) {
@@ -118,7 +118,7 @@ export default class H5PConfig implements IH5PConfig {
     public validateLibraryDependencies: boolean = true;
 
     private storage: IKeyValueStorage;
-    readonly #defaultProxy?: IH5PConfig['proxy'];
+    private readonly defaultProxy?: IH5PConfig['proxy'];
 
     /**
      * Loads all changeable settings from storage. (Should be called when the system initializes.)
@@ -148,7 +148,7 @@ export default class H5PConfig implements IH5PConfig {
         await this.loadSettingFromStorage('proxyMode');
         if (this.proxyMode === 'perRequest') {
             // A saved mode can opt in even when the defaults only set a proxy.
-            this.proxy ??= this.#defaultProxy;
+            this.proxy ??= this.defaultProxy;
         }
         await this.loadSettingFromStorage('sendUsageStatistics');
         await this.loadSettingFromStorage('setFinishedEnabled');
