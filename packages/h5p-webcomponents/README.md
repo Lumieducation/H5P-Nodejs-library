@@ -120,7 +120,7 @@ display the new one. You can also safely remove the component from the DOM.
 If you want to use the editor to create new content, you can set the
 `content-id` to the string `new`. **Caution: If the newly created content is
 saved later, then its `contentId` will be `undefined` in
-`saveContententCallback`, not `new`!**
+`saveContentCallback`, not `new`!**
 
 ## Saving content in the editor
 
@@ -131,7 +131,7 @@ To save the user's changes in the editor, you have to execute the component's
 try {
     const { contentId, metadata } = await h5pEditor.save();
     // do something with the return values or ignore them
-} catch error {
+} catch (error) {
     // report errors
 }
 ```

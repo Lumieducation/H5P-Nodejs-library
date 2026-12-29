@@ -88,7 +88,7 @@ display the new one. You can also safely remove the component from the DOM.
 
 If you want to use the editor to create new content, you can set the `contentId`
 to the string `new`. **Caution: If the newly created content is saved later,
-then its `contentId` will be `undefined` in `saveContententCallback`, not
+then its `contentId` will be `undefined` in `saveContentCallback`, not
 `new`!**
 
 ## Saving content in the editor
@@ -103,7 +103,7 @@ const h5pEditor = React.createRef();
 try {
     const { contentId, metadata } = await h5pEditor.save();
     // do something with the return values or ignore them
-} catch error {
+} catch (error) {
     // report errors
 }
 ```
