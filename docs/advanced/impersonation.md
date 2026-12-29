@@ -25,6 +25,8 @@ disable saving the user state for the impersonator. You can do this by setting
 - set the save interval to the longest safe timer value when user state is
   enabled. If `contentUserStateSaveInterval` is `false`, the player keeps
   `saveFreq` disabled. H5P core also skips restoring answers in that case.
+  To show saved answers during a review, leave `contentUserStateSaveInterval`
+  enabled and set `readOnlyState` to `true`.
 - add the query parameter `ignorePost=yes` to the Ajax route responsible for
   handling user states
 
