@@ -645,10 +645,17 @@ export default class ContentStorer {
                             user
                         );
                         if (deleteTemporaryFiles) {
-                            await this.temporaryFileManager.deleteFile(
-                                fileToCopy.filePath,
-                                user
-                            );
+                            try {
+                                await this.temporaryFileManager.deleteFile(
+                                    fileToCopy.filePath,
+                                    user
+                                );
+                            } catch {
+                                // The permanent copy is valid. Leave cleanup to expiration.
+                                log.warn(
+                                    'Could not delete a temporary file after copying it to content.'
+                                );
+                            }
                         }
                     }
                 } catch (error) {
