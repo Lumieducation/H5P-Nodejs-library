@@ -8,6 +8,8 @@ import PackageImporter from '../src/PackageImporter';
 import PackageValidator from '../src/PackageValidator';
 import { validatePackage } from './helpers/PackageValidatorHelper';
 
+vi.mock('fs/promises', { spy: true });
+
 const libraryManagerMock = {
     isPatchedLibrary: () => Promise.resolve(undefined),
     libraryExists: () => Promise.resolve(false),
@@ -72,20 +74,68 @@ describe('validating H5P files', () => {
         ).rejects.toThrow('package-validation-failed:not-in-whitelist');
     });
 
-    it('rejects broken json files', async () => {
-        const h5pFile1 = path.resolve(
-            'test/data/validator/broken-h5p-json.h5p'
-        );
-        const h5pFile2 = path.resolve(
-            'test/data/validator/broken-content-json.h5p'
-        );
+    it.each([
+        ['broken-h5p-json.h5p', 'invalid-manifest-json'],
+        ['broken-content-json.h5p', 'invalid-content-json']
+    ])(
+        'identifies JSON syntax errors in %s',
+        async (fixture, clientErrorId) => {
+            const failure = await validatePackage(
+                libraryManagerMock,
+                new H5PConfig(null),
+                path.resolve('test/data/validator', fixture)
+            ).catch((error) => error);
+            expect(failure).toMatchObject({
+                errorId: 'package-validation-failed',
+                clientErrorId: 'VALIDATION_FAILED',
+                httpStatusCode: 400,
+                message: expect.stringContaining(
+                    'package-validation-failed:unable-to-parse-package'
+                )
+            });
+            expect(failure.getErrors()).toMatchObject([
+                {
+                    errorId: 'unable-to-parse-package',
+                    httpStatusCode: 400,
+                    clientErrorId
+                }
+            ]);
+        }
+    );
 
-        await expect(
-            validatePackage(libraryManagerMock, new H5PConfig(null), h5pFile1)
-        ).rejects.toThrow('package-validation-failed:unable-to-parse-package');
-        await expect(
-            validatePackage(libraryManagerMock, new H5PConfig(null), h5pFile2)
-        ).rejects.toThrow('package-validation-failed:unable-to-parse-package');
+    it('does not report a read failure as malformed JSON', async () => {
+        await withDir(
+            async ({ path: root }) => {
+                await PackageImporter.extractPackage(
+                    path.resolve('test/data/validator/valid2.h5p'),
+                    root,
+                    {
+                        includeContent: true,
+                        includeMetadata: true,
+                        includeLibraries: false
+                    }
+                );
+                const validator = new PackageValidator(
+                    new H5PConfig(null),
+                    libraryManagerMock
+                );
+                // Load the schemas before intercepting the manifest read.
+                await validator.validateExtractedPackage(root, true, false);
+                vi.mocked(readFile).mockRejectedValueOnce(
+                    new SyntaxError('read failed')
+                );
+                const failure = await validator
+                    .validateExtractedPackage(root, true, false)
+                    .catch((error) => error);
+                expect(failure.getErrors()).toMatchObject([
+                    {
+                        errorId: 'unable-to-parse-package',
+                        clientErrorId: undefined
+                    }
+                ]);
+            },
+            { unsafeCleanup: true }
+        );
     });
 
     describe('content/content.json', () => {
