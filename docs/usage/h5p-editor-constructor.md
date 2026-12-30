@@ -133,6 +133,20 @@ url generator can also be used to add CSRF tokens to POST URLs.
 Allows you to customize styles and scripts of the client. Also allows passing in
 a lock implementation (needed for multi-process or clustered setups).
 
+## options.deferExportFileStreams (optional)
+
+By default, `exportContent` opens content and library files during setup.
+Set `deferExportFileStreams` to `true` to open each file when the ZIP writer
+reaches its entry. This keeps queued files from holding idle sockets or file
+descriptors. Opening files one at a time can increase export time for remote
+storage. Direct users of `PackageExporter` can pass the same constructor option.
+
+The returned promise covers setup. Watch the destination for `error` and
+`finish` from the start and handle setup rejections too. With deferred reads,
+a file can fail to open after setup has resolved. In that case the exporter
+destroys the destination with the error. Discard partial output. Keep storage,
+permissions and the source files available and stable until the export finishes.
+
 ## options.permissionSystem (optional)
 
 By passing in an implementation of {@link

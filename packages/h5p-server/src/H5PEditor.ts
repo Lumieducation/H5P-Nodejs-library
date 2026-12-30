@@ -184,6 +184,7 @@ export default class H5PEditor {
             this.contentStorage,
             {
                 exportMaxContentPathLength: config.exportMaxContentPathLength,
+                deferExportFileStreams: options?.deferExportFileStreams,
                 permissionSystem
             }
         );
@@ -295,7 +296,8 @@ export default class H5PEditor {
      * the writeable has been finished. If you outputStream is directly piped to
      * a download that's not an issue, but if you do something else with this
      * stream, you have to wait for the piping to finish by subscribing to the
-     * 'finish' event of the stream!
+     * 'finish' event of the stream. Watch 'error' as well, including for
+     * file opening failures when deferExportFileStreams is enabled.
      *
      * @param contentId The contentId for which the package should be created.
      * @param outputWritable The writable that the package is written to (e.g.
