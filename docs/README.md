@@ -23,8 +23,20 @@ out-of-the-box solution to get a standalone H5P server.**
 
 Please note that even if most functionality of H5P works fine and the library is
 used by several high-volume projects, there are still some things that could be
-added or improved. Check out the [status page of the project](./development/status.md) 
+added or improved. Check out the [status page of the project](./development/status.md)
 for details.
+
+## Support this project
+
+This library is maintained by two people in their free time. If you or your
+organization rely on it in production, funding it directly is the most
+effective way to keep it healthy:
+
+- Individuals and small teams: [GitHub
+  Sponsors](https://github.com/sponsors/sr258)
+- Organizations needing an invoice — sponsored features, paid PR review,
+  consulting or a support retainer: see
+  [SPONSORING.md](../SPONSORING.md)
 
 ## Packages
 
@@ -61,21 +73,21 @@ Windows, you must use bash (comes with Git for windows) as a command shell
 (otherwise scripts won't run).
 
 1.  Clone the repository
-    
+
         git clone https://github.com/Lumieducation/H5P-Nodejs-library
         cd H5P-Nodejs-library
-    
+
 2.  Install dependencies (this installs all packages in the monorepo,
     including `h5p-examples`, as they are managed as NPM workspaces)
-    
+
         npm install
-    
+
 3.  Build the project and download the H5P core and editor files
-    
+
         npm run setup
-    
+
 4.  Start the application
-    
+
         npm start
 
 You can then open the URL [http://localhost:8080](http://localhost:8080) in any
