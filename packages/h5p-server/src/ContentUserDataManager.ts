@@ -30,11 +30,11 @@ export default class ContentUserDataManager {
     }
 
     /**
-     * Deletes a contentUserData object for given contentId and user id. Throws
-     * errors if something goes wrong.
-     * @param forUserId the user for which the contentUserData object should be
-     * deleted
-     * @param actingUser the user who is currently active
+     * Deletes the requested user's states across all content.
+     * @param forUserId the id of the user whose states to delete
+     * @param actingUser the user requesting deletion
+     * @throws H5pError if the id is not a string or deletion is denied.
+     * Storage errors propagate to the caller.
      */
     public async deleteAllContentUserDataByUser(
         forUserId: string,
@@ -42,6 +42,15 @@ export default class ContentUserDataManager {
     ): Promise<void> {
         if (!this.contentUserDataStorage) {
             return;
+        }
+
+        // Never pass an absent or non-scalar target to a storage filter.
+        if (typeof forUserId !== 'string') {
+            throw new H5pError(
+                'malformed-request',
+                { error: 'The user id must be a string.' },
+                400
+            );
         }
 
         log.debug('Deleting user content states');
@@ -64,8 +73,12 @@ export default class ContentUserDataManager {
             );
         }
 
+        // Storage expects an IUser. For another user we only know the id,
+        // so do not associate the actor's profile with that id.
         return this.contentUserDataStorage.deleteAllContentUserDataByUser(
-            actingUser
+            forUserId === actingUser.id
+                ? actingUser
+                : { id: forUserId, name: '', email: '', type: '' }
         );
     }
 

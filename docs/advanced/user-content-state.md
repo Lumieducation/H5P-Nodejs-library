@@ -75,6 +75,17 @@ into textboxes are the same as when they last left off.
     - POST {{contentUserDataUrl}}/:contentId/:dataType/:subContentId ->
       `ContentUserDataManager.createOrUpdateContentUserData`
 
+### Deleting a user's states
+
+`ContentUserDataManager.deleteAllContentUserDataByUser(forUserId, actingUser)`
+checks whether the acting user has `UserDataPermission.DeleteState` for the
+requested user across all content. If allowed, it deletes that user's states.
+Completion results are separate.
+
+Storage receives the acting user for self-deletion. For another user, the
+manager knows only the requested ID and leaves `name`, `email` and `type`
+empty. Custom storage should identify the owner by `user.id`.
+
 ### File storage
 
 A single `FileContentUserDataStorage` instance queues changes to each file.

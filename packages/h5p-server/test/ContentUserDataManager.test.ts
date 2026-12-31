@@ -1,5 +1,6 @@
 import ContentUserDataManager from '../src/ContentUserDataManager';
 import { LaissezFairePermissionSystem } from '../src/implementation/LaissezFairePermissionSystem';
+import { UserDataPermission } from '../src/types';
 
 import MockContentUserDataStorage from './__mocks__/ContentUserDataStorage';
 
@@ -41,6 +42,76 @@ describe('ContentUserDataManager', () => {
                 mockContentUserDataStorage.deleteAllContentUserDataByUser
             ).toHaveBeenCalledWith(user);
         });
+
+        it('checks the actor and sends only the intended user to storage', async () => {
+            const storage = MockContentUserDataStorage();
+            const permissions = new LaissezFairePermissionSystem();
+            const check = vi.spyOn(permissions, 'checkForUserData');
+            const manager = new ContentUserDataManager(storage, permissions);
+            const actor = new User();
+
+            await manager.deleteAllContentUserDataByUser('learner', actor);
+
+            expect(check).toHaveBeenCalledWith(
+                actor,
+                UserDataPermission.DeleteState,
+                undefined,
+                'learner'
+            );
+            expect(
+                storage.deleteAllContentUserDataByUser
+            ).toHaveBeenCalledExactlyOnceWith({
+                id: 'learner',
+                name: '',
+                email: '',
+                type: ''
+            });
+            expect(actor).toEqual(new User());
+        });
+
+        it('leaves both users alone if deletion is denied', async () => {
+            const storage = MockContentUserDataStorage();
+            const permissions = new LaissezFairePermissionSystem();
+            vi.spyOn(permissions, 'checkForUserData').mockResolvedValue(false);
+            const manager = new ContentUserDataManager(storage, permissions);
+
+            await expect(
+                manager.deleteAllContentUserDataByUser('learner', new User())
+            ).rejects.toMatchObject({
+                errorId: 'h5p-server:user-state-missing-delete-permission',
+                statusCode: 403
+            });
+            expect(
+                storage.deleteAllContentUserDataByUser
+            ).not.toHaveBeenCalled();
+        });
+
+        it.each([undefined, null, {}])(
+            'rejects a non-string target (%j) before deletion',
+            async (target) => {
+                const storage = MockContentUserDataStorage();
+                const permissions = new LaissezFairePermissionSystem();
+                const check = vi.spyOn(permissions, 'checkForUserData');
+                const manager = new ContentUserDataManager(
+                    storage,
+                    permissions
+                );
+
+                await expect(
+                    manager.deleteAllContentUserDataByUser(
+                        target as string,
+                        new User()
+                    )
+                ).rejects.toMatchObject({
+                    errorId: 'malformed-request',
+                    statusCode: 400
+                });
+                expect(check).not.toHaveBeenCalled();
+                expect(
+                    storage.deleteAllContentUserDataByUser
+                ).not.toHaveBeenCalled();
+            }
+        );
     });
 
     describe('deleteInvalidatedContentUserData', () => {
