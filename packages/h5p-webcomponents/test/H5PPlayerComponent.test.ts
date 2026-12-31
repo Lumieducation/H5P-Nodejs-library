@@ -72,6 +72,34 @@ describe('H5PPlayerComponent', () => {
         expect(forward.mock.calls[0][0].detail.statement).toBe(statement);
     });
 
+    it.each([
+        { attribute: 'read-only-state', expected: true },
+        { attribute: 'read-only-state=""', expected: true },
+        { attribute: 'read-only-state="true"', expected: true },
+        { attribute: 'read-only-state="false"', expected: false },
+        { attribute: '', expected: false }
+    ])(
+        'passes readOnlyState = $expected to the callback for <h5p-player $attribute>',
+        async ({ attribute, expected }) => {
+            document.body.innerHTML = `<h5p-player content-id="123" ${attribute}></h5p-player>`;
+            const player = document.querySelector(
+                'h5p-player'
+            ) as H5PPlayerComponent;
+            const callback = vi.fn(async () => {
+                throw new Error('not needed in this test');
+            });
+            player.loadContentCallback = callback;
+            await vi.waitFor(() =>
+                expect(callback).toHaveBeenLastCalledWith(
+                    '123',
+                    null,
+                    null,
+                    expected
+                )
+            );
+        }
+    );
+
     it('renders without logging the read-only state', async () => {
         const log = vi.spyOn(console, 'log').mockImplementation(() => {});
         try {

@@ -469,7 +469,9 @@ export class H5PPlayerComponent extends HTMLElement {
                 contentId,
                 contextId,
                 asUserId,
-                readOnlyState === 'true'
+                // React 19 and plain HTML (<h5p-player read-only-state>) set an
+                // empty attribute for true.
+                readOnlyState === 'true' || readOnlyState === ''
             );
         } catch (error) {
             showLoadError(this.root, error);
