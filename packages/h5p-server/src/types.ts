@@ -2194,6 +2194,12 @@ export interface ILibraryAdministrationOverviewItem {
  */
 export interface IH5PEditorOptions {
     /**
+     * Open content and library files only when the ZIP writer needs them.
+     * Defaults to false. With deferred reads, opening errors can reach the
+     * destination after exportContent resolves.
+     */
+    deferExportFileStreams?: boolean;
+    /**
      * Enables customization of looks and behavior See the documentation page on
      * customization for more details.
      */

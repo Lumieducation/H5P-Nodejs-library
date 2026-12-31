@@ -22,12 +22,14 @@ import { LaissezFairePermissionSystem } from './implementation/LaissezFairePermi
 const log = new Logger('PackageExporter');
 interface ZipEntries {
     add(stream: Readable, filename: string): void;
+    addFile(filename: string, open: () => Promise<Readable>): Promise<void>;
     throwIfAborted(): void;
 }
 
 /** Queue ZIP entries and leave successful output completion to the caller. */
 async function writeZip(
     destination: Writable,
+    deferFileStreams: boolean,
     populate: (entries: ZipEntries) => Promise<void>
 ): Promise<void> {
     const zip = new yazl.ZipFile();
@@ -68,7 +70,7 @@ async function writeZip(
     output.on('error', abort);
     output.pipe(destination);
 
-    function add(stream: Readable, filename: string): void {
+    function watch(stream: Readable): void {
         // yazl pipes supplied streams but does not forward their errors.
         const stopWatching = finished(stream, { writable: false }, (error) => {
             stopWatching();
@@ -81,7 +83,45 @@ async function writeZip(
             throw failure;
         }
         sources.add(stream);
+    }
+
+    function add(stream: Readable, filename: string): void {
+        watch(stream);
         zip.addReadStream(stream, filename);
+    }
+
+    async function addFile(
+        filename: string,
+        open: () => Promise<Readable>
+    ): Promise<void> {
+        throwIfAborted();
+        if (!deferFileStreams) {
+            // Keep opening errors on the setup promise by default.
+            add(await open(), filename);
+            return;
+        }
+
+        // A queued storage stream can hold a socket or file descriptor idle
+        // for the duration of every preceding ZIP entry.
+        zip.addReadStreamLazy(filename, (ready) => {
+            async function openEntry(): Promise<void> {
+                throwIfAborted();
+                const stream = await open();
+                watch(stream);
+                throwIfAborted();
+                ready(null, stream);
+            }
+            void openEntry().catch((error) => {
+                zip.emit(
+                    'error',
+                    error instanceof Error
+                        ? error
+                        : new Error('Failed to open ZIP entry', {
+                              cause: error
+                          })
+                );
+            });
+        });
     }
 
     // A pending listing can finish after setupFailure has won the race.
@@ -100,7 +140,10 @@ async function writeZip(
     }
 
     try {
-        await Promise.race([populate({ add, throwIfAborted }), setupFailure]);
+        await Promise.race([
+            populate({ add, addFile, throwIfAborted }),
+            setupFailure
+        ]);
         throwIfAborted();
         zip.end();
         throwIfAborted();
@@ -132,13 +175,17 @@ export default class PackageExporter {
         private contentStorage: IContentStorage = null,
         {
             exportMaxContentPathLength,
+            deferExportFileStreams = false,
             permissionSystem
         }: {
             exportMaxContentPathLength: number;
+            /** Open storage streams as their ZIP entries are written. */
+            deferExportFileStreams?: boolean;
             permissionSystem?: IPermissionSystem;
         }
     ) {
         log.info(`initialize`);
+        this.deferFileStreams = deferExportFileStreams;
         this.maxContentPathLength = exportMaxContentPathLength ?? 255;
         if (permissionSystem) {
             this.permissionSystem = permissionSystem;
@@ -147,6 +194,7 @@ export default class PackageExporter {
         }
     }
 
+    private readonly deferFileStreams: boolean;
     private maxContentPathLength: number;
 
     private permissionSystem: IPermissionSystem;
@@ -162,6 +210,8 @@ export default class PackageExporter {
      * stream, you have to wait for the piping to finish by subscribing to the
      * 'finish' event of the stream. Observe 'error' as well: if reading an
      * entry fails after setup, the destination is destroyed with that error.
+     * With deferExportFileStreams this includes failures to open files.
+     * Keep storage available until the destination finishes.
      *
      * @param contentId The contentId for which the package should be created.
      * @param outputStream The stream that the package is written to (e.g. the
@@ -195,7 +245,7 @@ export default class PackageExporter {
         );
 
         const contentStream = await this.createContentFileStream(parameters);
-        await writeZip(outputStream, async (entries) => {
+        await writeZip(outputStream, this.deferFileStreams, async (entries) => {
             entries.add(contentStream, 'content/content.json');
             entries.add(metadataStream, 'h5p.json');
             entries.throwIfAborted();
@@ -229,17 +279,17 @@ export default class PackageExporter {
         );
 
         for (const contentFile of contentFiles) {
-            entries.throwIfAborted();
-            entries.add(
-                await this.contentStorage.getFileStream(
-                    contentId,
-                    contentFile,
-                    user
-                ),
+            await entries.addFile(
                 `content/${
                     pathSubstitutions[contentFile.replace(/\\/g, '/')] ??
                     contentFile
-                }`
+                }`,
+                () =>
+                    this.contentStorage.getFileStream(
+                        contentId,
+                        contentFile,
+                        user
+                    )
             );
         }
     }
@@ -282,13 +332,8 @@ export default class PackageExporter {
                 exportedLibraries.add(directory);
                 const files = await this.libraryManager.listFiles(dependency);
                 for (const file of files) {
-                    entries.throwIfAborted();
-                    entries.add(
-                        await this.libraryManager.getFileStream(
-                            dependency,
-                            file
-                        ),
-                        `${directory}/${file}`
+                    await entries.addFile(`${directory}/${file}`, () =>
+                        this.libraryManager.getFileStream(dependency, file)
                     );
                 }
             }

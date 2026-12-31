@@ -16,7 +16,9 @@ function createExporter(
         'first.txt',
         'second.txt'
     ],
-    images: Record<string, { path: string }> = {}
+    images: Record<string, { path: string }> = {},
+    deferExportFileStreams?: boolean,
+    listLibraryFiles: () => Promise<string[]> = async () => []
 ) {
     const library = {
         machineName: 'H5P.Sample',
@@ -27,7 +29,7 @@ function createExporter(
         getSemantics: async () =>
             Object.keys(images).map((name) => ({ name, type: 'image' })),
         libraryStorage: { getLibrary: async () => ({}) },
-        listFiles: async () => (location === 'library' ? listFiles() : []),
+        listFiles: location === 'library' ? listFiles : listLibraryFiles,
         getFileStream: (_owner: unknown, filename: string) =>
             getFileStream(filename)
     } as unknown as LibraryManager;
@@ -43,9 +45,153 @@ function createExporter(
             getFileStream(filename)
     } as unknown as IContentStorage;
     return new PackageExporter(manager, storage, {
-        exportMaxContentPathLength: 255
+        exportMaxContentPathLength: 255,
+        deferExportFileStreams
     });
 }
+
+it.each(['content', 'library'] as const)(
+    'defers opening each %s file until its ZIP entry is consumed when enabled',
+    async (location) => {
+        const first = new PassThrough();
+        const reading = once(first, 'resume');
+        const open = vi.fn(async (name: string) =>
+            name === 'first.txt' ? first : Readable.from(['second'])
+        );
+        const exporter = createExporter(location, open, undefined, {}, true);
+        const output = new PassThrough();
+        const bytes = buffer(output);
+        await exporter.createPackage('1', output, new User());
+        await reading;
+        const started = open.mock.calls.length;
+        first.end('first');
+
+        const zip = await yauzl.fromBuffer(await bytes);
+        try {
+            expect(started).toBe(1);
+            expect(open.mock.calls).toEqual([['first.txt'], ['second.txt']]);
+            const entries = await zip.readEntries();
+            const folder =
+                location === 'content' ? 'content' : 'H5P.Sample-1.0';
+            expect(entries.map((entry) => entry.filename)).toEqual([
+                'content/content.json',
+                'h5p.json',
+                `${folder}/first.txt`,
+                `${folder}/second.txt`
+            ]);
+            expect(await buffer(await entries[2].openReadStream())).toEqual(
+                Buffer.from('first')
+            );
+            expect(await buffer(await entries[3].openReadStream())).toEqual(
+                Buffer.from('second')
+            );
+        } finally {
+            await zip.close();
+        }
+    }
+);
+
+it('stops the active reader and skips queued files on a deferred export disconnect', async () => {
+    const first = new PassThrough();
+    const reading = once(first, 'resume');
+    const open = vi.fn(async () => first);
+    const exporter = createExporter('content', open, undefined, {}, true);
+    const output = new PassThrough();
+    await exporter.createPackage('1', output, new User());
+    await reading;
+    output.destroy();
+    await setImmediate();
+    expect(first.destroyed).toBe(true);
+    expect(open).toHaveBeenCalledTimes(1);
+});
+
+it('destroys a deferred reader that opens after a disconnect', async () => {
+    let resolveOpen: (stream: Readable) => void;
+    const pending = new Promise<Readable>((resolve) => {
+        resolveOpen = resolve;
+    });
+    const open = vi.fn(() => pending);
+    const exporter = createExporter('library', open, undefined, {}, true);
+    const output = new PassThrough();
+    await exporter.createPackage('1', output, new User());
+    await vi.waitFor(() => expect(open).toHaveBeenCalledOnce());
+    output.destroy();
+    await setImmediate();
+    const late = new PassThrough();
+    resolveOpen(late);
+    await setImmediate();
+    expect(late.destroyed).toBe(true);
+    expect(open).toHaveBeenCalledOnce();
+});
+
+it.each([new Error('storage unavailable'), undefined])(
+    'reports a deferred opening failure (%s) after setup on the destination',
+    async (cause) => {
+        const first = new PassThrough();
+        const exporter = createExporter(
+            'content',
+            async (name) => {
+                if (name === 'first.txt') return first;
+                throw cause;
+            },
+            undefined,
+            {},
+            true
+        );
+        const output = new PassThrough();
+        const failed = once(output, 'error');
+        await exporter.createPackage('1', output, new User());
+        first.end('first');
+        const [error] = await failed;
+        expect(error).toBeInstanceOf(Error);
+        if (cause) expect(error).toBe(cause);
+        expect(output.writableFinished).toBe(false);
+    }
+);
+
+it('rejects setup if a deferred open fails during library discovery', async () => {
+    const cause = new Error('read unavailable');
+    const open = vi.fn(async () => {
+        throw cause;
+    });
+    let resume: (files: string[]) => void;
+    const listing = new Promise<string[]>((resolve) => {
+        resume = resolve;
+    });
+    const exporter = createExporter(
+        'content',
+        open,
+        undefined,
+        {},
+        true,
+        () => listing
+    );
+    const output = new PassThrough();
+    await expect(exporter.createPackage('1', output, new User())).rejects.toBe(
+        cause
+    );
+    expect(output.destroyed).toBe(false);
+    resume(['late.txt']);
+    await setImmediate();
+    expect(open).toHaveBeenCalledOnce();
+    output.destroy();
+});
+
+it('forwards deferred read errors without opening the next file', async () => {
+    const first = new PassThrough();
+    const reading = once(first, 'resume');
+    const open = vi.fn(async () => first);
+    const exporter = createExporter('library', open, undefined, {}, true);
+    const output = new PassThrough();
+    const failed = once(output, 'error');
+    await exporter.createPackage('1', output, new User());
+    await reading;
+    const cause = new Error('storage read failed');
+    first.write('partial');
+    first.destroy(cause);
+    expect(await failed).toEqual([cause]);
+    expect(open).toHaveBeenCalledOnce();
+});
 
 it('writes a shared long image path once and points every reference to its ZIP entry', async () => {
     const shared = `images/${'a'.repeat(244)}.png`;
