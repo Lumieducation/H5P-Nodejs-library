@@ -666,6 +666,13 @@ export default class ContentStorer {
                 } finally {
                     if (readable?.close) {
                         readable.close();
+                    } else if (
+                        removeReferenceIfNotUrl &&
+                        !readable?.destroyed
+                    ) {
+                        // A rejected write can leave an S3 response unread.
+                        // Release the stream without deleting the temporary file.
+                        readable?.destroy?.();
                     }
                 }
             } else {
