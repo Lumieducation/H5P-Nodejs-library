@@ -1,3 +1,5 @@
+import { Readable } from 'stream';
+
 import ContentManager from '../src/ContentManager';
 import ContentStorer from '../src/ContentStorer';
 import Logger from '../src/helpers/Logger';
@@ -91,4 +93,63 @@ it('leaves the temporary source available on first save', async () => {
     expect(content.addContentFile).toHaveBeenCalledTimes(1);
     expect(writes).toEqual([path]);
     expect(temporary.deleteFile).not.toHaveBeenCalled();
+});
+
+it.each([undefined, '1'])(
+    'releases an unread temporary stream after a rejected copy (content %s)',
+    async (id) => {
+        const { save, content, temporary, writes, stream } = setup();
+        const unread = Readable.from(['sample']);
+        temporary.getFileStream.mockResolvedValueOnce(unread);
+        content.addContentFile.mockRejectedValueOnce(new Error('write denied'));
+
+        await save(id);
+        expect(content.addContentFile).toHaveBeenCalledWith(
+            '1',
+            path,
+            unread,
+            user
+        );
+        expect(unread.destroyed).toBe(true);
+        expect(writes).toEqual([path, '']);
+        expect(temporary.deleteFile).not.toHaveBeenCalled();
+
+        await save(id);
+        expect(temporary.getFileStream).toHaveBeenCalledTimes(2);
+        expect(content.addContentFile).toHaveBeenLastCalledWith(
+            '1',
+            path,
+            stream,
+            user
+        );
+        expect(writes).toEqual([path, '', path]);
+    }
+);
+
+it('does not destroy a stream already released by storage', async () => {
+    const { save, content, temporary } = setup();
+    const input = Readable.from(['sample']);
+    const destroy = vi.spyOn(input, 'destroy');
+    temporary.getFileStream.mockResolvedValueOnce(input);
+    content.addContentFile.mockImplementationOnce(async () => {
+        input.destroy();
+        throw new Error('copy failed');
+    });
+
+    await save();
+    expect(destroy).toHaveBeenCalledTimes(1);
+});
+
+it('leaves a successful handoff to the storage consumer', async () => {
+    const { save, temporary, writes } = setup();
+    const input = Readable.from(['sample']);
+    temporary.getFileStream.mockResolvedValueOnce(input);
+
+    try {
+        await save();
+        expect(writes).toEqual([path]);
+        expect(input.destroyed).toBe(false);
+    } finally {
+        input.destroy();
+    }
 });
