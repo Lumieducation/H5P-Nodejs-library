@@ -3,6 +3,11 @@
  */
 export default class H5PAjaxExpressRouterOptions {
     public handleErrors?: boolean = true;
+    /**
+     * Apply handleErrors and languageOverride to the user state and finished
+     * data routers. By default they handle errors in the detected language.
+     */
+    public inheritDataRouteErrorOptions?: boolean = false;
     public routeContentUserData?: boolean = true;
     public routeCoreFiles?: boolean = true;
     public routeEditorCoreFiles?: boolean = true;
