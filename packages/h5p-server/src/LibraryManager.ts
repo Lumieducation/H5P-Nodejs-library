@@ -963,7 +963,7 @@ export default class LibraryManager {
             log.error(
                 `Could not delete library ${LibraryName.toUberName(
                     library
-                )} after its installation or update failed. The incomplete library may still be installed. Error: ${error}`
+                )} after its installation or update failed. The incomplete library may still be installed. ${error}`
             );
         }
     }
