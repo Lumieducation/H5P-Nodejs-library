@@ -245,9 +245,8 @@ export default class PackageValidator {
                     'invalid-h5p-json-file-2',
                     'unable-to-parse-package',
                     true,
-                    {
-                        filename: 'h5p.json'
-                    }
+                    { filename: 'h5p.json' },
+                    'invalid-manifest-json'
                 ),
                 checkContent
             )
@@ -270,7 +269,8 @@ export default class PackageValidator {
                     'invalid-content-parameters',
                     'unable-to-parse-package',
                     false,
-                    { filename: 'content/content.json' }
+                    { filename: 'content/content.json' },
+                    'invalid-content-json'
                 ),
                 checkContent
             )
@@ -630,6 +630,7 @@ export default class PackageValidator {
      * the file
      * @param errorReplacements (optional) The replacements to pass to error
      * objects created in the method.
+     * @param syntaxErrorId Optional client code for invalid JSON after a successful read.
      * @return The rule (return value: An array of filenames if returnContent ==
      * false, otherwise the JSON content is added to the return object)
      */
@@ -639,7 +640,8 @@ export default class PackageValidator {
         errorIdAnyError: string,
         errorIdJsonParse?: string,
         returnContent: boolean = false,
-        errorReplacements: { [key: string]: string | string[] } = {}
+        errorReplacements: { [key: string]: string | string[] } = {},
+        syntaxErrorId?: string
     ): (
         filenames: string[],
         pathPrefix: string,
@@ -663,10 +665,10 @@ export default class PackageValidator {
                 );
             }
             let jsonData;
+            let source: string | undefined;
             try {
-                jsonData = JSON.parse(
-                    await readFile(path.join(pathPrefix, file), 'utf-8')
-                );
+                source = await readFile(path.join(pathPrefix, file), 'utf-8');
+                jsonData = JSON.parse(source);
             } catch (jsonParseError) {
                 log.error(`${errorIdJsonParse || jsonParseError.message}`);
                 throw error.addError(
@@ -675,7 +677,12 @@ export default class PackageValidator {
                         errorIdJsonParse
                             ? errorReplacements
                             : jsonParseError.replacements,
-                        400
+                        400,
+                        undefined,
+                        source !== undefined &&
+                            jsonParseError instanceof SyntaxError
+                            ? syntaxErrorId
+                            : undefined
                     )
                 );
             }

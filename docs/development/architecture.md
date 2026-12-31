@@ -165,6 +165,12 @@ What happens in common operations ("→" means "calls"):
 
 Good to know:
 
+- When package validation fails, inspect the errors returned by
+  `AggregateH5pError.getErrors()`. A child with error ID `unable-to-parse-package`
+  has the client error ID `invalid-manifest-json` for a syntax error in
+  `h5p.json` or `invalid-content-json` for one in `content/content.json`.
+  A read failure can have the same error ID without either client code.
+  Check the client code before advising the author to correct the JSON.
 - `H5PEditor` and `H5PPlayer` each create the services they use in their
   constructor. `H5PPlayer` doesn't need an `H5PEditor`.
 - `IPermissionSystem` is checked in several layers: in `H5PEditor`, the package
