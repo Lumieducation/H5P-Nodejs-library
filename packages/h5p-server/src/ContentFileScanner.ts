@@ -101,9 +101,7 @@ export class ContentFileScanner extends ContentScanner {
                             this.checkFileElement(semantics, params, jsonPath)
                         );
                         if (element) {
-                            log.debug(
-                                `Found file is a reference to ${element.filePath}`
-                            );
+                            log.debug('Found a local file reference.');
                         }
                         if (params?.originalImage) {
                             const originalImageElement = this.pushIfDefined(
@@ -116,7 +114,7 @@ export class ContentFileScanner extends ContentScanner {
                             );
                             if (originalImageElement) {
                                 log.debug(
-                                    `Found file is a reference to ${originalImageElement.filePath}`
+                                    'Found a local original image reference.'
                                 );
                             }
                         }
@@ -139,9 +137,7 @@ export class ContentFileScanner extends ContentScanner {
                                     )
                                 );
                                 if (arrayElement) {
-                                    log.debug(
-                                        `Found file is a reference to ${arrayElement.filePath}`
-                                    );
+                                    log.debug('Found a local media reference.');
                                 }
                             }
                         }
