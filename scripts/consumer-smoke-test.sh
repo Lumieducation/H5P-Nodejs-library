@@ -40,7 +40,8 @@ BROWSER_PACKAGES=(h5p-react h5p-webcomponents)
 
 mkdir -p "$WORK/tarballs" "$WORK/app"
 for pkg in "${SERVER_PACKAGES[@]}" "${BROWSER_PACKAGES[@]}"; do
-    (cd "$ROOT/packages/$pkg" && npm pack --silent --pack-destination "$WORK/tarballs" >/dev/null)
+    echo "== Packing $pkg"
+    (cd "$ROOT/packages/$pkg" && npm pack --loglevel=error --pack-destination "$WORK/tarballs" >/dev/null)
 done
 
 cd "$WORK/app"
@@ -66,8 +67,10 @@ fs.writeFileSync(
     )
 );
 EOF
-npm install --silent --no-audit --no-fund
-npm install --silent --no-audit --no-fund \
+echo "== Installing local package tarballs"
+npm install --loglevel=error --no-audit --no-fund
+echo "== Installing consumer dependencies"
+npm install --loglevel=error --no-audit --no-fund \
     react@19 react-dom@19 @types/react@19 @types/node@22 typescript@5 express@5
 
 echo "== CommonJS require() of server packages"
