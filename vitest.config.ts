@@ -1,6 +1,16 @@
+import path from 'node:path';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+    resolve: {
+        alias: {
+            // Tests of h5p-react use the source instead of the last build.
+            '@lumieducation/h5p-webcomponents': path.resolve(
+                __dirname,
+                'packages/h5p-webcomponents/src/index.ts'
+            )
+        }
+    },
     test: {
         globals: true,
         environment: 'node',
@@ -12,6 +22,7 @@ export default defineConfig({
             'packages/h5p-server/test/**/*.test.ts',
             'packages/h5p-examples/test/**/*.test.ts',
             'packages/h5p-express/test/**/*.test.ts',
+            'packages/h5p-react/test/**/*.test.tsx',
             'packages/h5p-svg-sanitizer/test/**/*.test.ts',
             'packages/h5p-webcomponents/test/**/*.test.ts'
         ],
