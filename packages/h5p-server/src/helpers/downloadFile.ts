@@ -30,10 +30,14 @@ export async function downloadFile(
     } catch (reason) {
         if (isAxiosError<Readable>(reason)) {
             reason.response?.data?.destroy?.();
+            // Axios codes describe the failure, not the upstream HTTP status.
+            const status = reason.response?.status;
             throw new H5pError(
                 'content-hub-download-error-with-message',
                 { message: reason.message },
-                Number.parseInt(reason.code, 10)
+                Number.isInteger(status) && status >= 400 && status <= 599
+                    ? status
+                    : 502
             );
         }
         throw new H5pError('content-hub-download-error');

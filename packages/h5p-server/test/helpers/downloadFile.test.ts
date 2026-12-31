@@ -123,3 +123,32 @@ it('keeps the download error if partial file removal fails', () =>
             unlink.mockRestore();
         }
     }));
+
+it.each([
+    ['ERR_BAD_REQUEST', 400, 400],
+    ['ERR_BAD_REQUEST', 404, 404],
+    ['ERR_BAD_RESPONSE', 503, 503],
+    ['ERR_BAD_RESPONSE', 599, 599],
+    ['ECONNRESET', undefined, 502],
+    ['ERR_NETWORK', 302, 502],
+    ['ERR_NETWORK', 400.5, 502],
+    ['ERR_NETWORK', 600, 502],
+    ['ERR_NETWORK', '404', 502]
+] as const)(
+    'maps Axios %s with response status %s to HTTP %s',
+    async (code, status, expected) => {
+        request.mockRejectedValueOnce({
+            isAxiosError: true,
+            message: 'download failed',
+            code,
+            response: status === undefined ? undefined : { status }
+        });
+        await expect(downloadFile(url, 'unused', config)).rejects.toMatchObject(
+            {
+                errorId: 'content-hub-download-error-with-message',
+                httpStatusCode: expected,
+                replacements: { message: 'download failed' }
+            }
+        );
+    }
+);
