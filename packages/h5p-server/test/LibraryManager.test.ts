@@ -2,6 +2,7 @@ import { withDir } from 'tmp-promise';
 import { mkdir, readdir, writeFile } from 'fs/promises';
 
 import H5pError from '../src/helpers/H5pError';
+import Logger from '../src/helpers/Logger';
 import FileLibraryStorage from '../src/implementation/fs/FileLibraryStorage';
 import InstalledLibrary from '../src/InstalledLibrary';
 import LibraryManager from '../src/LibraryManager';
@@ -275,6 +276,55 @@ describe('basic file library manager functionality', () => {
             { keep: false, unsafeCleanup: true }
         );
     });
+
+    it.each([
+        { action: 'installation', installedBefore: false },
+        { action: 'update', installedBefore: true }
+    ])(
+        'reports the original error if a failed $action cannot be rolled back',
+        async ({ installedBefore }) => {
+            await withDir(
+                async ({ path: tempDirPath }) => {
+                    const storage = new FileLibraryStorage(tempDirPath);
+                    const libManager = new LibraryManager(storage);
+                    if (installedBefore) {
+                        await libManager.installFromDirectory(
+                            `${__dirname}/data/patches/H5P.Example1-1.1.1`,
+                            false
+                        );
+                    }
+
+                    const deleteLibrary = vi
+                        .spyOn(storage, 'deleteLibrary')
+                        .mockRejectedValue(new Error('could not delete'));
+                    const logError = vi
+                        .spyOn(Logger.prototype, 'error')
+                        .mockImplementation(() => {});
+                    try {
+                        await expect(
+                            libManager.installFromDirectory(
+                                `${__dirname}/data/patches/H5P.Example1-1.1.3 (missing js file)`,
+                                false
+                            )
+                        ).rejects.toThrow(
+                            'library-consistency-check-file-missing'
+                        );
+
+                        // the failed deletion is logged with the library name
+                        expect(deleteLibrary).toHaveBeenCalledTimes(1);
+                        expect(logError).toHaveBeenCalledWith(
+                            expect.stringMatching(
+                                /H5P\.Example1-1\.1 .*could not delete/
+                            )
+                        );
+                    } finally {
+                        logError.mockRestore();
+                    }
+                },
+                { keep: false, unsafeCleanup: true }
+            );
+        }
+    );
 
     it('returns the English language file for language xx', async () => {
         const libManager = new LibraryManager(
