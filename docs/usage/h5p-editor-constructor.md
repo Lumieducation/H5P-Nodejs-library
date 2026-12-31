@@ -37,6 +37,31 @@ An object holding all configuration parameters as properties. It must implement
 the {@link @lumieducation/h5p-server!IH5PConfig} interface. You can use the
 sample implementation in {@link @lumieducation/h5p-server!H5PConfig}.
 
+### Content Hub package downloads
+
+You can limit the size and duration of downloads from the Content Hub. Each
+limit is independent. Omitting a setting or using zero leaves that limit off.
+These runtime settings stay out of the configuration store.
+For example, to allow up to 32 MiB and 60 seconds per download, use
+
+```typescript
+const config = new H5PConfig(storage, {
+    contentHubDownloadMaxBytes: 32 * 1024 * 1024,
+    contentHubDownloadTimeoutMs: 60_000
+});
+```
+
+`contentHubDownloadMaxBytes` counts the bytes of the .h5p package as they
+arrive after HTTP decoding. The existing `maxFileSize` and `maxTotalSize`
+checks still apply separately to unpacked files. `contentHubDownloadTimeoutMs`
+covers the entire download, from connecting through writing the response.
+Use nonnegative safe integers and at most 2,147,483,647 milliseconds.
+Invalid values cause an `H5pError` before a request is sent.
+
+When a download exceeds the byte limit or deadline, the editor stops the
+transfer and throws an `H5pError` with status 413 or 504 respectively.
+It does not import a partial package.
+
 ## libraryStorage
 
 The `libraryStorage` provides information about installed libraries and installs
