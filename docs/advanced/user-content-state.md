@@ -40,6 +40,14 @@ into textboxes are the same as when they last left off.
 - Not all content types implement it.
 - Not all content types fully restore the state (e.g. they don't restore if the
   user has already pressed "checked").
+- `H5P.deleteUserData` sends `data=0`, `preload=0` and `invalidate=0` in a
+  form POST. Saving the number zero with `H5P.setUserData` also sends
+  `data=0`, but `preload` defaults to `1`. The fields match when a content
+  type disables preloading and leaves `invalidate` at its default of `0`.
+  The Express router currently stores `"0"` for both requests. A subsequent
+  GET returns `"0"` instead of the `false` returned for a missing record.
+  See [issue #4864](https://github.com/Lumieducation/H5P-Nodejs-library/issues/4864)
+  for the open discussion about deletion.
 
 ## Enabling user state
 

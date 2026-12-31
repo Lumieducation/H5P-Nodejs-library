@@ -2451,7 +2451,8 @@ export interface IPostUserFinishedData {
 
 export interface IPostContentUserData {
     /**
-     * The actual data. 0 if the data should be deleted.
+     * The submitted user data. The Express router currently stores the
+     * form value `"0"` sent by H5P.deleteUserData. See issue #4864.
      */
     data: any | 0;
     /**
