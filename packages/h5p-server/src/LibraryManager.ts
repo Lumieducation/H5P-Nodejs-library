@@ -866,9 +866,7 @@ export default class LibraryManager {
                         log.error(
                             `There was a consistency error when installing library ${ubername}. Reverting installation.`
                         );
-                        await this.libraryStorage.deleteLibrary(
-                            libraryMetadata
-                        );
+                        await this.rollBackInstallation(libraryMetadata);
                         throw error;
                     }
                     log.debug(
@@ -947,8 +945,26 @@ export default class LibraryManager {
             log.info(
                 `removing library ${LibraryName.toUberName(newLibraryMetadata)}`
             );
-            await this.libraryStorage.deleteLibrary(newLibraryMetadata);
+            await this.rollBackInstallation(newLibraryMetadata);
             throw error;
+        }
+    }
+
+    /**
+     * Deletes a library whose installation or update failed. Errors are only
+     * logged, so that the caller can still report why the installation or
+     * update failed.
+     * @param library the library to delete
+     */
+    private async rollBackInstallation(library: ILibraryName): Promise<void> {
+        try {
+            await this.libraryStorage.deleteLibrary(library);
+        } catch (error) {
+            log.error(
+                `Could not delete library ${LibraryName.toUberName(
+                    library
+                )} after its installation or update failed. The incomplete library may still be installed. Error: ${error}`
+            );
         }
     }
 
