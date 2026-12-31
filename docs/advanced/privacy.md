@@ -70,6 +70,11 @@ log which might contain personal information (all of the data mentioned in the
 sections above). It is not recommended to turn on debugging in a production
 environment that processes real user data.
 
+When `@lumieducation/h5p-html-exporter` warns about a failed resource read,
+it includes the resource position and, for recognized libraries, the library name
+and version. The warning omits content IDs, file names, storage paths
+and the underlying error.
+
 ### Communication with 3rd party Internet servers
 
 The {@link "@lumieducation/h5p-server"} **package** (on the server) communicates

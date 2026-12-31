@@ -13,7 +13,7 @@ import {
 import HtmlExporter from '../src/HtmlExporter';
 import LibrariesFilesList from '../src/helpers/LibrariesFilesList';
 
-function fixture() {
+function fixture(machineName = 'H5PEditor.Example', majorVersion = 1) {
     const warn = vi
         .spyOn(Logger.prototype, 'warn')
         .mockImplementation(() => {});
@@ -44,7 +44,7 @@ function fixture() {
     } as unknown as IPlayerModel;
     const embed = exporter['urlInternalizer'](
         'style.css',
-        { machineName: 'H5P.Example', majorVersion: 1, minorVersion: 0 },
+        { machineName, majorVersion, minorVersion: 0 },
         false,
         false,
         new LibrariesFilesList()
@@ -109,8 +109,60 @@ describe('HTML export resource failures', () => {
         );
         expect(await cssUrl()).toBe('font.woff');
         expect(warn.mock.calls).toEqual([
-            ['Could not embed a content resource in the HTML export.'],
-            ['Could not embed a stylesheet resource in the HTML export.']
+            [
+                'Could not embed content resource #1 for H5P.Example-1.0 in the HTML export.'
+            ],
+            [
+                'Could not embed stylesheet resource #1 for H5PEditor.Example-1.0 in the HTML export.'
+            ]
         ]);
     });
+
+    it('uses the position of the resource, independent of completion order', async () => {
+        const { getFileStream, cssUrl, warn } = fixture();
+        getFileStream
+            .mockResolvedValueOnce(Readable.from([Buffer.from('ok')]))
+            .mockRejectedValueOnce(new Error('sensitive diagnostic'));
+        await Promise.all([cssUrl(), cssUrl()]);
+        expect(warn.mock.calls).toEqual([
+            [
+                'Could not embed stylesheet resource #2 for H5PEditor.Example-1.0 in the HTML export.'
+            ]
+        ]);
+    });
+
+    it.each(['FontAwesome', 'jQuery.ui', 'TimelineJS'])(
+        'identifies the shared library %s in a stylesheet warning',
+        async (machineName) => {
+            const { getFileStream, cssUrl, warn } = fixture(machineName);
+            getFileStream.mockRejectedValue(new Error('sensitive diagnostic'));
+            expect(await cssUrl()).toBe('font.woff');
+            expect(warn.mock.calls).toEqual([
+                [
+                    `Could not embed stylesheet resource #1 for ${machineName}-1.0 in the HTML export.`
+                ]
+            ]);
+        }
+    );
+
+    it.each([
+        { machineName: 'FontAwesome\nentry', majorVersion: 1 },
+        { machineName: 'jQuery.ui', majorVersion: -1 },
+        { machineName: 'H5P.Bad\nentry', majorVersion: 1 },
+        { machineName: 'private.png', majorVersion: 1 },
+        { machineName: 'H5P.Example', majorVersion: 100000 }
+    ])(
+        'omits unrecognized library context without interrupting export (case %#)',
+        async ({ machineName, majorVersion }) => {
+            const { getFileStream, cssUrl, warn } = fixture(
+                machineName,
+                majorVersion
+            );
+            getFileStream.mockRejectedValue(new Error('sensitive diagnostic'));
+            expect(await cssUrl()).toBe('font.woff');
+            expect(warn.mock.calls).toEqual([
+                ['Could not embed stylesheet resource #1 in the HTML export.']
+            ]);
+        }
+    );
 });
