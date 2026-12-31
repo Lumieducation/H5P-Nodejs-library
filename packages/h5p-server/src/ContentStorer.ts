@@ -250,7 +250,7 @@ export default class ContentStorer {
         user: IUser,
         contentId?: ContentId
     ): Promise<{ id: ContentId; metadata: IContentMetadata; parameters: any }> {
-        log.info(`copying content from directory ${packageDirectory}`);
+        log.info('Copying content from a package directory.');
         const packageDirectoryLength = packageDirectory.length + 1;
         const parameters: ContentParameters = JSON.parse(
             await readFile(
@@ -288,9 +288,9 @@ export default class ContentStorer {
                                 // The file will be removed later anyway, but to
                                 // be sure we remove it here.
                                 await rm(file, { force: true });
-                            } catch (error) {
+                            } catch {
                                 log.error(
-                                    `Could not delete file ${file} with malware: ${error}. Whole package will be deleted anyway.`
+                                    'Could not delete a file flagged by the malware scanner.'
                                 );
                             }
                         }
@@ -310,7 +310,7 @@ export default class ContentStorer {
                 })
             );
         } catch (error) {
-            log.error(error);
+            log.error('Could not copy package files to content storage.');
             await this.contentManager.deleteContent(newContentId, user);
             throw error;
         }
@@ -395,13 +395,15 @@ export default class ContentStorer {
                     error.errorId === 'upload-malware-found'
                 ) {
                     try {
-                        log.debug('Deleting file with malware:', filepath);
+                        log.debug(
+                            'Deleting a file flagged by the malware scanner.'
+                        );
                         // The file will be removed later anyway, but to be sure
                         // we remove it here, too
                         await rm(filepath, { force: true });
-                    } catch (error) {
+                    } catch {
                         log.error(
-                            `Could not delete file ${filepath} with malware: ${error}. Whole upload will be rejected anyway.`
+                            'Could not delete a file flagged by the malware scanner.'
                         );
                     }
                 }
@@ -480,9 +482,7 @@ export default class ContentStorer {
         );
         if (positiveMalwareScanResults.length > 0) {
             for (const result of positiveMalwareScanResults) {
-                log.info(
-                    `Malware found in file ${filepath} by scanner ${result.scannerName}: ${result.viruses}.`
-                );
+                log.info('Malware found by scanner', result.scannerName);
             }
             // TODO: log to audit log
             throw new H5pError('upload-malware-found', {}, 400);
