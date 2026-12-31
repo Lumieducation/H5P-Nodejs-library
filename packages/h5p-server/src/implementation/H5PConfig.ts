@@ -108,6 +108,7 @@ export default class H5PConfig implements IH5PConfig {
     public contentUserStateSaveInterval: number | false = 5 * 1000; // the interval to save the contentUserData in milliseconds
     public temporaryFileLifetime: number = 120 * 60 * 1000; // 120 minutes
     public temporaryFilesUrl: string = '/temp-files';
+    public unknownPostAjaxActionStatus?: 400 | 500 = 500;
     public uuid: string = '';
     public validateLibraryDependencies: boolean = true;
 

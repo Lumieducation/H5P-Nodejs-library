@@ -1888,6 +1888,12 @@ export interface IH5PConfig {
      */
     temporaryFilesUrl: string;
 
+    /**
+     * HTTP status for an unrecognized, nonempty POST /ajax action name.
+     * Set to 400 to treat it as a client error. Defaults to 500.
+     */
+    unknownPostAjaxActionStatus?: 400 | 500;
+
     uuid: string;
 
     /**

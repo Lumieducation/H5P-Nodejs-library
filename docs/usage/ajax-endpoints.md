@@ -97,6 +97,20 @@ H5PAjaxEndpoint} for details on who to retrieve the required parameters from the
 HTTP requests. You can also look at the [Express Ajax Adapter](https://github.com/Lumieducation/H5P-Nodejs-library/blob/master/packages/h5p-express/src/H5PAjaxRouter/H5PAjaxExpressController.ts) as
 an example.
 
+## Unknown AJAX actions
+
+For compatibility, an unknown `action` name on `POST /ajax` returns HTTP 500 by
+default. Set `unknownPostAjaxActionStatus` to `400` in the editor configuration
+to classify these requests as client errors, as `GET /ajax` already does.
+
+```typescript
+const config = new H5PConfig(storage, { unknownPostAjaxActionStatus: 400 });
+```
+
+This setting applies only to a single nonempty action name. It preserves the
+`malformed-request` error and leaves missing, empty or repeated actions and
+errors from supported actions unchanged.
+
 ## Configuring custom endpoint routes
 
 The H5P client (run in the browser by the user) can be configured to use custom

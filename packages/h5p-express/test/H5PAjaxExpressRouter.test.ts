@@ -429,6 +429,38 @@ describe('Express Ajax endpoint adapter', () => {
         expect(result.status).toBe(400);
     });
 
+    it('allows HTTP 400 for unknown POST actions without changing the default', async () => {
+        const client = supertest(app);
+        const postUnknown = () =>
+            client.post('/ajax?action=unsupported-action').send({});
+        const legacy = await postUnknown();
+        expect(legacy.status).toBe(500);
+        expect(legacy.body).toMatchObject({
+            success: false,
+            message: 'malformed-request'
+        });
+
+        h5pEditor.config = new H5P.H5PConfig(undefined, {
+            unknownPostAjaxActionStatus: 400
+        });
+        const rejected = await postUnknown();
+        expect(rejected.status).toBe(400);
+        expect(rejected.body).toMatchObject({
+            success: false,
+            message: 'malformed-request'
+        });
+
+        await client.post('/ajax').send({}).expect(500);
+        await client.post('/ajax?action=').send({}).expect(500);
+        await client.post('/ajax?action=a&action=b').send({}).expect(500);
+        await client.get('/ajax?action=unsupported-action').expect(400);
+        await client.post('/ajax?action=libraries').send({}).expect(400);
+        await client
+            .post('/ajax?action=libraries')
+            .send({ libraries: [] })
+            .expect(200);
+    });
+
     // content type cache endpoint
     it('should return a valid content type cache', async () => {
         const mockApp = supertest(app);
