@@ -7,6 +7,7 @@ import supertest from 'supertest';
 import * as H5P from '@lumieducation/h5p-server';
 
 import User from './User';
+import H5PAjaxExpressRouter from '../src/H5PAjaxRouter/H5PAjaxExpressRouter';
 import FinishedDataExpressRouter from '../src/FinishedDataRouter/FinishedDataExpressRouter';
 
 // Mock Setup
@@ -152,6 +153,128 @@ describe('ContentUserData endpoint adapter for finished data', () => {
             undefined,
             user
         );
+    });
+
+    describe('completion numbers', () => {
+        const form = {
+            contentId: '007',
+            score: '0',
+            maxScore: '2.5',
+            opened: '1700000000',
+            finished: '1700000005',
+            time: '5'
+        };
+
+        beforeEach(() => {
+            app.use(
+                '/numbers',
+                FinishedDataExpressRouter(
+                    mockContentUserDataManager,
+                    h5pEditor.config,
+                    { handleErrors: true, parseFinishedDataNumbers: true }
+                )
+            );
+        });
+
+        it('leaves form values unchanged by default', async () => {
+            await supertest(app)
+                .post('/finishedData')
+                .type('form')
+                .send(form)
+                .expect(200);
+            expect(mockContentUserDataManager.setFinished).toHaveBeenCalledWith(
+                '007',
+                '0',
+                '2.5',
+                '1700000000',
+                '1700000005',
+                '5',
+                user
+            );
+        });
+
+        it('converts form fields but preserves the content ID', async () => {
+            await supertest(app)
+                .post('/numbers')
+                .type('form')
+                .send(form)
+                .expect(200);
+            expect(mockContentUserDataManager.setFinished).toHaveBeenCalledWith(
+                '007',
+                0,
+                2.5,
+                1700000000,
+                1700000005,
+                5,
+                user
+            );
+        });
+
+        it('accepts JSON numbers and an omitted time', async () => {
+            await supertest(app)
+                .post('/numbers')
+                .send({
+                    ...form,
+                    score: -1,
+                    maxScore: 3,
+                    time: undefined
+                })
+                .expect(200);
+            expect(mockContentUserDataManager.setFinished).toHaveBeenCalledWith(
+                '007',
+                -1,
+                3,
+                1700000000,
+                1700000005,
+                undefined,
+                user
+            );
+        });
+
+        it('supports the same option on the combined AJAX router', async () => {
+            const save = vi
+                .spyOn(h5pEditor.contentUserDataManager, 'setFinished')
+                .mockResolvedValue(undefined);
+            app.use(
+                '/ajax',
+                H5PAjaxExpressRouter(h5pEditor, tempDir, tempDir, {
+                    parseFinishedDataNumbers: true
+                })
+            );
+            await supertest(app)
+                .post('/ajax/finishedData')
+                .type('form')
+                .send(form)
+                .expect(200);
+            expect(save).toHaveBeenCalledWith(
+                '007',
+                0,
+                2.5,
+                1700000000,
+                1700000005,
+                5,
+                user
+            );
+        });
+
+        it.each([
+            { score: ['1', '2'] },
+            { score: ' ' },
+            { score: null },
+            { opened: false },
+            { maxScore: '0x10' },
+            { time: '5s' },
+            { finished: '1e999' }
+        ])('rejects malformed values before saving (%j)', async (fields) => {
+            const res = await supertest(app)
+                .post('/numbers')
+                .send({ ...form, ...fields });
+            expect(res.status).toBe(400);
+            expect(res.body.message).toBe('malformed-request');
+            expect(
+                mockContentUserDataManager.setFinished
+            ).not.toHaveBeenCalled();
+        });
     });
 
     it('checks whether the feature is enabled before reading the body', async () => {

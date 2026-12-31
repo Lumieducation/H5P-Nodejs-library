@@ -121,7 +121,12 @@ export default function (
             h5pEditor.config.setFinishedUrl,
             FinishedDataExpressRouter(
                 h5pEditor.contentUserDataManager,
-                h5pEditor.config
+                h5pEditor.config,
+                {
+                    handleErrors: true,
+                    parseFinishedDataNumbers:
+                        routeOptions.parseFinishedDataNumbers
+                }
             )
         );
     }
