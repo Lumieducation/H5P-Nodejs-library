@@ -83,13 +83,11 @@ export default class ClamAVScanner implements IFileMalwareScanner {
                 )
             );
 
-        log.debug('Initializing ClamAV scanner with options:', clamScanOptions);
+        log.debug('Initializing ClamAV scanner');
 
         const clamScan = await new NodeClam().init(clamScanOptions);
-        log.debug(
-            'ClamAV scanner initialized. Version:',
-            await clamScan.getVersion()
-        );
+        await clamScan.getVersion();
+        log.debug('ClamAV scanner initialized');
 
         // clamscan resolves during init() which binary/daemon it actually
         // ended up using (it can fall back from the configured preference,
@@ -200,19 +198,13 @@ export default class ClamAVScanner implements IFileMalwareScanner {
     async scan(
         file: string
     ): Promise<{ result: MalwareScanResult; viruses?: string }> {
-        const fileName = basename(file);
-        log.debug(
-            'Scanning uploaded file',
-            fileName,
-            'with malware scanner',
-            this.name
-        );
+        log.debug('Scanning uploaded file');
 
         try {
             const scanResponse = await this.scanner.scanFile(file);
-            return this.buildScanResult(scanResponse, fileName);
-        } catch (error) {
-            log.error('Error while scanning file', fileName, error);
+            return this.buildScanResult(scanResponse);
+        } catch {
+            log.error('Error while scanning file');
             return { result: MalwareScanResult.NotScanned };
         }
     }
@@ -226,20 +218,15 @@ export default class ClamAVScanner implements IFileMalwareScanner {
     async scanBuffer(
         file: H5PFileBuffer
     ): Promise<{ result: MalwareScanResult; viruses?: string }> {
-        log.debug(
-            'Scanning uploaded buffer',
-            file.name,
-            'with malware scanner',
-            this.name
-        );
+        log.debug('Scanning uploaded buffer');
 
         try {
             const scanResponse = this.options.clamdServiceEnabled
                 ? await this.scanner.scanStream(Readable.from(file.data))
                 : await this.scanBufferWithTempFile(file.data, file.name);
-            return this.buildScanResult(scanResponse, file.name);
-        } catch (error) {
-            log.error('Error while scanning buffer', file.name, error);
+            return this.buildScanResult(scanResponse);
+        } catch {
+            log.error('Error while scanning buffer');
             return { result: MalwareScanResult.NotScanned };
         }
     }
@@ -262,16 +249,15 @@ export default class ClamAVScanner implements IFileMalwareScanner {
     }
 
     private buildScanResult(
-        response: NodeClam.Response<{ file: string; isInfected: boolean }>,
-        fileName: string
+        response: NodeClam.Response<{ file: string; isInfected: boolean }>
     ): { result: MalwareScanResult; viruses?: string } {
         if (response.isInfected) {
             const viruses = response.viruses.join(',');
-            log.info('Uploaded file', fileName, 'is infected with:', viruses);
+            log.info('Uploaded file is infected');
             return { result: MalwareScanResult.MalwareFound, viruses };
         }
 
-        log.debug('Uploaded file', fileName, 'is clean');
+        log.debug('Uploaded file is clean');
         return { result: MalwareScanResult.Clean };
     }
 }

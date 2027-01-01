@@ -8,6 +8,10 @@ either installed on the host, called through a UNIX socket or a TCP socket. The
 package is a light wrapper around the NPM package
 [clamscan](https://www.npmjs.com/package/clamscan).
 
+The wrapper logs scan stages and outcomes. It omits upload names, scanner
+settings, version responses, signature names and driver errors. The underlying
+`clamscan` package has separate debug output.
+
 ## ClamAV's security level
 
 ClamAV's detection rate [is really
