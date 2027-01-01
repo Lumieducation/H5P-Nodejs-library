@@ -84,6 +84,11 @@ regularly call {@link
 @lumieducation/h5p-server!TemporaryFileManager.cleanUp} to remove
 unneeded temporary files (every 5 min).
 
+When an editor imports a package, the server opens each extracted media file
+before handing its stream to temporary storage. If the file cannot be opened,
+the import fails with `package-file-unavailable`. If storage rejects the write,
+the server closes the stream and preserves the storage error.
+
 If you don't have a multi-machine setup you can use the sample implementation in
 {@link
 @lumieducation/h5p-server!fsImplementations.DirectoryTemporaryFileStorage}:
