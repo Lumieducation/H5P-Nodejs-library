@@ -460,6 +460,43 @@ describe('validateContent', () => {
         }
     });
 
+    // SvgSanitizer can preserve the BOM while removing the XML declaration.
+    it.each(['<?xml version="1.0"?>', ''])(
+        'accepts a UTF-8 BOM before %j and an SVG root in memory and on disk',
+        async (prolog) => {
+            const data = Buffer.from(
+                `\ufeff${prolog}<svg xmlns="http://www.w3.org/2000/svg"/>`
+            );
+            const tempFilePath = path.join(tmpDir, 'upload');
+            await writeFile(tempFilePath, data);
+
+            await expect(
+                validateBufferContent(data, 'image.svg')
+            ).resolves.toBeUndefined();
+            await expect(
+                validateFileContent(tempFilePath, 'image.SVG')
+            ).resolves.toBeUndefined();
+        }
+    );
+
+    it.each([
+        ['image.svg', '<note/>'],
+        ['image.svg', 'plain text'],
+        ['image.svg', '<html><svg/></html>'],
+        ['image.txt', '<svg/>'],
+        ['image.png', '<svg/>']
+    ])(
+        'still rejects UTF-8 BOM XML named %s with body %s',
+        async (name, body) => {
+            const data = Buffer.from('\ufeff<?xml version="1.0"?>' + body);
+            await expect(
+                validateBufferContent(data, name)
+            ).rejects.toMatchObject({
+                errorId: 'upload-validation-error'
+            });
+        }
+    );
+
     it('rejects real XML claiming to be .svg and prolog-less SVG claiming to be .xml', async () => {
         const makeFile = (name: string, content: string): H5PFile => {
             const data = Buffer.from(content);

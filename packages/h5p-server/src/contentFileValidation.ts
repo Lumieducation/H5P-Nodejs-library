@@ -187,10 +187,10 @@ function validateContentBytes(data: Buffer, ext: string): void {
     if (detectedExtensions.length > 0) {
         // The library detected a file type — check it matches
         // the claimed extension
-        if (
-            extensionMatchesDetected(ext, detectedExtensions) ||
-            isSvgWithXmlProlog(data, ext, detectedExtensions)
-        ) {
+        if (isSvgWithPreamble(data, ext, detectedExtensions)) {
+            return;
+        }
+        if (extensionMatchesDetected(ext, detectedExtensions)) {
             // Even when the extension matches, text-based detections
             // (e.g. a BOM causing magic-bytes to return "txt") still
             // need the dangerous-content check. A UTF-8 BOM followed
@@ -259,8 +259,9 @@ function hasSvgRootElement(text: string): boolean {
 }
 
 /**
- * magic-bytes.js detects an SVG that starts with an XML prolog as 'xml'
- * instead of 'svg'. This is deliberately not a generic extension equivalence
+ * magic-bytes.js detects an SVG starting with an XML prolog as 'xml' and
+ * one starting with a UTF-8 BOM as 'txt'. Only ignore the BOM when checking
+ * the SVG root. This is deliberately not a generic extension equivalence
  * (see {@link magicByteEquivalents}): it only applies to a claimed '.svg'
  * (the only extension for which the SvgSanitizer runs), and only if the file
  * looks like an XML document with an <svg> root element (see
@@ -275,16 +276,22 @@ function hasSvgRootElement(text: string): boolean {
  * @param data the first bytes of the file; the caller caps this at 1024
  * bytes, which also bounds the cost of the tokenizer
  */
-function isSvgWithXmlProlog(
+function isSvgWithPreamble(
     data: Buffer,
     claimedExt: string,
     detectedExtensions: string[]
 ): boolean {
-    return (
-        claimedExt === 'svg' &&
-        detectedExtensions.includes('xml') &&
-        hasSvgRootElement(data.toString('utf8'))
-    );
+    if (claimedExt !== 'svg') {
+        return false;
+    }
+    if (detectedExtensions.includes('xml')) {
+        return hasSvgRootElement(data.toString('utf8'));
+    }
+    if (detectedExtensions.includes('txt')) {
+        const text = data.toString('utf8');
+        return text.startsWith('\ufeff') && hasSvgRootElement(text.slice(1));
+    }
+    return false;
 }
 
 /**
