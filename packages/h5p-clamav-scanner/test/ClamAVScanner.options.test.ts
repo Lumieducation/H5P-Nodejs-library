@@ -1,3 +1,7 @@
+import { readFile } from 'fs/promises';
+
+import { MalwareScanResult } from '@lumieducation/h5p-server';
+
 import ClamAVScanner from '../src/ClamAVScanner';
 
 const { init } = vi.hoisted(() => ({
@@ -63,4 +67,45 @@ it('still omits undefined settings and empty option groups', async () => {
         quarantineInfected: false,
         scanRecursively: false
     });
+});
+
+it('honors a binary preference and sends the buffer to scanFile even with a daemon host', async () => {
+    // CI supplies a daemon, not a local clamscan executable. Simulate the
+    // resolved binary while exercising the real temporary file lifecycle.
+    vi.stubEnv('CLAMDSCAN_HOST', 'scanner.test');
+    const data = Buffer.from('synthetic');
+    let scanned: Buffer | undefined;
+    const scanFile = vi.fn(async (path: string) => {
+        scanned = await readFile(path);
+        return { isInfected: false };
+    });
+    const scanStream = vi.fn();
+    init.mockResolvedValueOnce({
+        scanner: 'clamscan',
+        settings: { clamdscan: { host: 'scanner.test' } },
+        getVersion: async () => 'test',
+        scanFile,
+        scanStream
+    });
+
+    const scanner = await ClamAVScanner.create({ preference: 'clamscan' });
+    expect(init).toHaveBeenCalledWith(
+        expect.objectContaining({
+            preference: 'clamscan',
+            clamdscan: { host: 'scanner.test' }
+        })
+    );
+    const result = await scanner.scanBuffer({
+        data,
+        name: 'sample.txt',
+        mimetype: 'text/plain',
+        size: data.length
+    });
+    expect(result.result).toBe(MalwareScanResult.Clean);
+    expect(scanStream).not.toHaveBeenCalled();
+    expect(scanFile).toHaveBeenCalledOnce();
+    const [[path]] = scanFile.mock.calls;
+    expect(path).toMatch(/\.txt$/);
+    expect(scanned).toEqual(data);
+    await expect(readFile(path)).rejects.toMatchObject({ code: 'ENOENT' });
 });
