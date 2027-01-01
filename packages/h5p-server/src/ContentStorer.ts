@@ -703,8 +703,9 @@ export default class ContentStorer {
         oldFiles: string[],
         newFiles: string[]
     ): Promise<void> {
+        const retainedFiles = new Set(newFiles);
         for (const file of oldFiles) {
-            if (!newFiles.some((f) => f === file)) {
+            if (!retainedFiles.has(file)) {
                 log.debug(
                     `Deleting unnecessary file ${file} from ${contentId}`
                 );
@@ -713,6 +714,9 @@ export default class ContentStorer {
                         contentId,
                         file
                     );
+                    // Skip further references to this path only after success.
+                    // A later reference can still retry a failed deletion.
+                    retainedFiles.add(file);
                 } catch (error) {
                     log.error(`Could not delete unused content file: ${error}`);
                 }
