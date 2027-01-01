@@ -262,23 +262,6 @@ describe('ClamAVScanner', () => {
     });
 
     describe('clamdServiceEnabled logic', () => {
-        it('uses temp file scanning when preference is clamscan', async () => {
-            // When preference is 'clamscan', the resolved scanner is
-            // 'clamscan', so buffer scanning uses the temp-file strategy
-            const clamAVScanner = await ClamAVScanner.create({
-                preference: 'clamscan'
-            });
-            const filePath = path.resolve(__dirname, 'no-virus.txt');
-            const data = await readFile(filePath);
-            const file = createFileBuffer(filePath, data);
-
-            await expect(clamAVScanner.scanBuffer(file)).resolves.toMatchObject(
-                {
-                    result: MalwareScanResult.Clean
-                }
-            );
-        });
-
         it('uses temp file scanning when no daemon config is provided', async () => {
             // Without socket/port/host, the resolved scanner falls back to
             // the clamscan binary

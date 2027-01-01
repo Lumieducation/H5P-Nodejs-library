@@ -62,7 +62,11 @@ export default class ClamAVScanner implements IFileMalwareScanner {
     public static async create(
         clamavOptions?: NodeClam.Options
     ): Promise<ClamAVScanner> {
-        const envVarOptions = ClamAVScanner.getEnvVarOptions();
+        // An unset environment variable must not overwrite an explicit
+        // option with undefined before the final cleanup.
+        const envVarOptions = removeUndefinedAttributesAndEmptyObjects(
+            ClamAVScanner.getEnvVarOptions()
+        );
 
         // Because of how the clamscan package checks for the presence of the
         // properties in the options object (Object.prototype.hasOwnProperty:

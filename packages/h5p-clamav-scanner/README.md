@@ -44,7 +44,9 @@ const h5pEditor = new H5PEditor(
 ## Configuration
 
 You can configure the module in code or through environment variables.
-Environment variables take precedence over configuration in code.
+Each configured environment variable overrides only its matching option.
+For example, setting `CLAMDSCAN_PORT` leaves the host supplied in code intact.
+Unset variables leave the corresponding options unchanged.
 
 See the [clamscan docs](https://www.npmjs.com/package/clamscan) for more
 information about the configuration.
