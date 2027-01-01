@@ -152,6 +152,11 @@ uploads are automatically written to a temporary file before being passed to
 There's an SVG sanitizer that removes unsafe parts of SVGs in {@link
 "@lumieducation/h5p-svg-sanitizer"}.
 
+When SVG uploads are enabled, an `.svg` file may begin with a UTF-8 byte-order
+mark, with or without an XML declaration. The server checks the SVG root element
+without removing the mark from the upload. You still need a sanitizer to remove
+unsafe content.
+
 The examples in `packages/h5p-examples` and `packages/h5p-rest-example-server`
 already use this sanitizer.
 
