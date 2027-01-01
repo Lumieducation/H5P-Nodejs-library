@@ -624,6 +624,7 @@ export default class ContentStorer {
         const failedCopies = new Set<string>();
         for (const fileToCopy of files) {
             let readable;
+            let removeReferenceIfNotUrl = false;
             if (
                 await this.temporaryFileManager.fileExists(
                     fileToCopy.filePath,
@@ -640,7 +641,7 @@ export default class ContentStorer {
                     log.error(
                         `Temporary file ${fileToCopy} does not exist or is not accessible to user: ${error}`
                     );
-                    failedCopies.add(fileToCopy.filePath);
+                    removeReferenceIfNotUrl = true;
                 }
                 try {
                     if (readable !== undefined) {
@@ -671,7 +672,7 @@ export default class ContentStorer {
                     log.error(
                         `There was an error while copying temporary file ${fileToCopy} to content ${contentId}: ${error.message}. Ignoring and continuing.`
                     );
-                    failedCopies.add(fileToCopy.filePath);
+                    removeReferenceIfNotUrl = true;
                 } finally {
                     if (readable?.close) {
                         readable.close();
@@ -681,6 +682,9 @@ export default class ContentStorer {
                 log.error(
                     `There was an error while copying temporary file ${fileToCopy} to content ${contentId}: The file does not exist in temporary storage. Ignoring and continuing.`
                 );
+                removeReferenceIfNotUrl = true;
+            }
+            if (removeReferenceIfNotUrl) {
                 failedCopies.add(fileToCopy.filePath);
             }
         }
