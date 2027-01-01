@@ -211,6 +211,8 @@ export class H5PEditorComponent extends HTMLElement {
      * The component emits 'saved', 'save-error' and 'validation-error' events,
      * depending on success of the function. You can subscribe to those or use
      * the promise's return value and catch the errors in a try-catch block.
+     * If the serialized editor parameters cannot be read, the component
+     * emits 'validation-error' and rejects with the original error.
      * @throws an error if something went wrong
      * @returns the contentId and metadata of the saved content
      */
@@ -283,10 +285,20 @@ export class H5PEditorComponent extends HTMLElement {
             metadata: IContentMetadata;
         };
 
-        const requestBody = {
-            library: content.library,
-            params: JSON.parse(content.params)
-        };
+        let requestBody: { library: string; params: unknown };
+        try {
+            requestBody = {
+                library: content.library,
+                params: JSON.parse(content.params)
+            };
+        } catch (error) {
+            // Parser errors may contain author input. Keep them on the promise.
+            this.dispatchError(
+                'validation-error',
+                'Could not read the editor parameters.'
+            );
+            throw error;
+        }
         try {
             saveResponseObject = await this.saveContentCallback(
                 this.contentId === 'new' ? undefined : this.contentId,
@@ -323,6 +335,11 @@ export class H5PEditorComponent extends HTMLElement {
         message: string,
         options?: ErrorOptions
     ): never {
+        this.dispatchError(eventName, message);
+        throw new Error(`${eventName}: ${message}`, options);
+    }
+
+    private dispatchError(eventName: string, message: string): void {
         this.dispatchEvent(
             new CustomEvent(eventName, {
                 detail: {
@@ -330,7 +347,6 @@ export class H5PEditorComponent extends HTMLElement {
                 }
             })
         );
-        throw new Error(`${eventName}: ${message}`, options);
     }
 
     /**

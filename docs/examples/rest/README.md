@@ -25,6 +25,14 @@ application are provided by which package:
 -   The **blue** parts is comprised of JavaScript and CSS files that make up the core H5P player and editor. They are part of the original PHP repositories
     and are downloaded from GitHub in the server with the script [`download-core.sh`](../../../packages/h5p-examples/download-core.sh). They must be served as static files by the server and are added to the page by the web components as needed.
 
+## Editor save errors
+
+If the editor returns unreadable JSON, the web component emits
+`validation-error` and skips the save callback. The event contains a
+generic message. The `save()` promise rejects with the original error, which
+may contain author input. Show the event message to the author and keep the
+draft available for another save.
+
 ## Trying it out
 
 1. Clone the repository
