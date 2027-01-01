@@ -1,3 +1,4 @@
+import { once } from 'events';
 import { createReadStream } from 'fs';
 import { readFile, rm, stat } from 'fs/promises';
 import path from 'path';
@@ -420,16 +421,39 @@ export default class ContentStorer {
             // content.
             await this.sanitizeFile(filepath);
 
-            const readStream = createReadStream(filepath);
-            newFilename = await this.temporaryFileManager.addFile(
+            newFilename = await this.stageFile(
+                filepath,
                 reference.filePath,
-                readStream,
                 user
             );
             reference.context.params.path = `${newFilename}#tmp`;
             filePathToNewFilenameMap.set(filepath, newFilename);
         }
         return { metadata, parameters };
+    }
+
+    private async stageFile(
+        filepath: string,
+        filename: string,
+        user: IUser
+    ): Promise<string> {
+        const stream = createReadStream(filepath);
+        // Storage checks permission and chooses a name before reading.
+        // Handle open errors while the stream is still paused.
+        try {
+            await once(stream, 'open');
+        } catch {
+            throw new H5pError('package-file-unavailable', {}, 500);
+        }
+        try {
+            return await this.temporaryFileManager.addFile(
+                filename,
+                stream,
+                user
+            );
+        } finally {
+            stream.close();
+        }
     }
 
     /**
