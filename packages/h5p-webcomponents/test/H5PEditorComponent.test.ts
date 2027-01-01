@@ -68,6 +68,56 @@ describe('H5PEditorComponent.save parameter validation', () => {
         expect(validation).toHaveBeenCalledTimes(1);
     });
 
+    it.each([
+        ['missing content', undefined, TypeError],
+        ['missing parameters', { library: 'Example 1.0' }, SyntaxError],
+        [
+            'malformed parameters',
+            { library: 'Example 1.0', params: 'invalid example' },
+            SyntaxError
+        ]
+    ] as const)(
+        'reports %s from getContent and allows a retry',
+        async (_, content, error) => {
+            const { component, editor, save, validation, saved, failure } =
+                await setup();
+            editor.getContent.mockImplementationOnce((submit) =>
+                submit(content)
+            );
+
+            await expect(component.save()).rejects.toBeInstanceOf(error);
+            expect(validation).toHaveBeenCalledTimes(1);
+            expect(validation.mock.calls[0][0].detail).toEqual({
+                message: 'Could not read the editor parameters.'
+            });
+            expect(save).not.toHaveBeenCalled();
+            expect(saved).not.toHaveBeenCalled();
+            expect(failure).not.toHaveBeenCalled();
+
+            await expect(component.save()).resolves.toMatchObject({
+                contentId: 'existing'
+            });
+            expect(save).toHaveBeenCalledExactlyOnceWith('existing', {
+                library: 'Example 1.0',
+                params: {}
+            });
+            expect(saved).toHaveBeenCalledTimes(1);
+            expect(validation).toHaveBeenCalledTimes(1);
+        }
+    );
+
+    it('keeps callback rejections on the save-error path', async () => {
+        const { component, save, validation, saved, failure } = await setup();
+        save.mockRejectedValueOnce(new SyntaxError('Invalid server response'));
+
+        await expect(component.save()).rejects.toThrow(
+            'save-error: Invalid server response'
+        );
+        expect(failure).toHaveBeenCalledTimes(1);
+        expect(validation).not.toHaveBeenCalled();
+        expect(saved).not.toHaveBeenCalled();
+    });
+
     it('uses the existing validation path when the selector returns nothing', async () => {
         const { component, editor, save, validation } = await setup();
         editor.getParams.mockReturnValueOnce(undefined);
