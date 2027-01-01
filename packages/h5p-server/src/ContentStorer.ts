@@ -176,12 +176,7 @@ export default class ContentStorer {
             contentId
         );
 
-        // All files added to the piece of content during the editor session are
-        // only stored in temporary storage. We need to copy them over from
-        // there. In some edge cases this might involve changing the paths of
-        // the filenames in the parameters, so we set the dirty flag
-        // accordingly.
-        let dirty = await this.copyFilesFromTemporaryStorage(
+        const failedCopies = await this.copyFilesFromTemporaryStorage(
             filesToCopyFromTemporaryStorage,
             user,
             newContentId,
@@ -191,6 +186,22 @@ export default class ContentStorer {
             // e.g. if the user accidentally presses save twice. They will be
             // deleted through the regular expiration mechanism at some point.
         );
+
+        // Copy once per path, but clear every temporary reference to a
+        // failed copy. The URL exception depends on each field's MIME type.
+        let dirty = false;
+        if (failedCopies.size > 0) {
+            for (const ref of fileReferencesInNewParams) {
+                if (
+                    ref.temporary &&
+                    failedCopies.has(ref.filePath) &&
+                    !this.isUrl(ref.context.params.path, ref.mimeType)
+                ) {
+                    ref.context.params.path = '';
+                    dirty = true;
+                }
+            }
+        }
 
         // We copy over files that were pasted from another piece of content.
         // This might requires changing the paths in the parameters, so we have
@@ -602,16 +613,15 @@ export default class ContentStorer {
      * @param contentId the content id of the object
      * @param deleteTemporaryFiles true if temporary files should be deleted
      * after copying
-     * @returns true if paths were updated in the parameters and the content
-     * parameters must be saved again
+     * @returns Temporary paths that could not be copied.
      */
     private async copyFilesFromTemporaryStorage(
         files: IFileReference[],
         user: IUser,
         contentId: string,
         deleteTemporaryFiles: boolean
-    ): Promise<boolean> {
-        let dirty = false;
+    ): Promise<Set<string>> {
+        const failedCopies = new Set<string>();
         for (const fileToCopy of files) {
             let readable;
             let removeReferenceIfNotUrl = false;
@@ -675,20 +685,10 @@ export default class ContentStorer {
                 removeReferenceIfNotUrl = true;
             }
             if (removeReferenceIfNotUrl) {
-                // We check if the path points to a malformed URL and remove it
-                // if this is not the case.
-                if (
-                    !this.isUrl(
-                        fileToCopy.context.params.path,
-                        fileToCopy.mimeType
-                    )
-                ) {
-                    fileToCopy.context.params.path = '';
-                    dirty = true;
-                }
+                failedCopies.add(fileToCopy.filePath);
             }
         }
-        return dirty;
+        return failedCopies;
     }
 
     /**
