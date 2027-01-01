@@ -347,12 +347,10 @@ describe('ClamAVScanner', () => {
             });
         });
 
-        it('normalizes string path to extract filename correctly', async () => {
+        it('scans an absolute path with multiple directory components', async () => {
             const clamAVScanner = await ClamAVScanner.create();
-            // Use an absolute path with multiple directory components
             const filePath = path.resolve(__dirname, 'no-virus.txt');
 
-            // Should work correctly - the normalization extracts basename for logging
             await expect(clamAVScanner.scan(filePath)).resolves.toMatchObject({
                 result: MalwareScanResult.Clean
             });
