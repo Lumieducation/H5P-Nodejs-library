@@ -78,6 +78,11 @@ these files in a temporary storage system and adds the '#tmp' tag to the files'
 path. When the editor client requests a file the system retrieves the file from
 temporary storage instead of the regular content storage.
 
+When several fields reference the same temporary upload, saving copies it
+once. If the upload is missing or the copy fails, the server clears the path
+in each affected temporary field. Existing local references and fields
+recognized as external links keep their paths.
+
 The temporary storage must implement the interface {@link
 @lumieducation/h5p-server!ITemporaryFileStorage}. Furthermore, you should
 regularly call {@link
